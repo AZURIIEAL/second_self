@@ -5,6 +5,7 @@ from second_self.work.application.use_cases.list_threads import ListThreads
 from second_self.work.application.use_cases.merge_threads import MergeThreads
 from second_self.work.application.use_cases.move_message import MoveMessage
 from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
@@ -20,6 +21,7 @@ class WorkActions:
     sync: SyncHistory
     see_current: SeeCurrentWork
     list_threads: ListThreads
+    read_threads: ReadThreads
     show: ShowThread
     pin: PinThread
     rename: RenameThread

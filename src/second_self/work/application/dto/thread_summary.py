@@ -11,5 +11,6 @@ class ThreadSummary:
     layer: str
     warmth: float  # 0 to 1
     messages: int
+    last_at: float  # seconds since 1970
     pinned: bool
     unfinished: bool

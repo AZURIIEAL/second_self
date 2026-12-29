@@ -1,0 +1,13 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class Exchange:
+    """One message the developer sent, and what came of it."""
+
+    id: str
+    at: float  # seconds since 1970
+    asked: str
+    outcome: str  # what the agent reported at the end
+    edited: tuple[str, ...]  # files that were changed
+    is_work: bool  # False for a question about past work, or a message nobody answered yet

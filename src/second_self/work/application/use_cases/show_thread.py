@@ -1,6 +1,6 @@
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.application.picture_reader import PictureReader
-from second_self.work.application.summaries import summarise_message, summarise_thread
+from second_self.work.application.summaries import detail_thread
 
 
 class ShowThread:
@@ -11,5 +11,4 @@ class ShowThread:
 
     def execute(self, thread: str) -> ThreadDetail:
         picture = self._pictures.read()
-        found = picture.find_thread(thread)
-        return ThreadDetail(summarise_thread(picture, found), tuple(map(summarise_message, found.turns)))
+        return detail_thread(picture, picture.find_thread(thread))

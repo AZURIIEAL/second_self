@@ -8,7 +8,7 @@ from second_self.work.application.dto.thread_summary import ThreadSummary
 
 LOGIN = ThreadSummary(
     id="abcdef123", name="Fix the login", project="d:/projects/app", layer="active",
-    warmth=0.42, messages=3, pinned=False, unfinished=True,
+    warmth=0.42, messages=3, last_at=0.0, pinned=False, unfinished=True,
 )  # fmt: skip
 
 

@@ -39,9 +39,9 @@ def thread_line(thread: ThreadSummary) -> str:
 def thread_text(detail: ThreadDetail) -> str:
     thread = detail.thread
     lines = [_short(thread.name, 200), f"{thread.project}  layer: {thread.layer}", ""]
-    for message in detail.messages:
-        said = " ".join(message.text.split())[:110]
-        lines.append(f"  {message.id[:_ID]}  {datetime.fromtimestamp(message.at):%d %b %H:%M}  {said}")
+    for exchange in detail.exchanges:
+        said = " ".join(exchange.asked.split())[:110]
+        lines.append(f"  {exchange.id[:_ID]}  {datetime.fromtimestamp(exchange.at):%d %b %H:%M}  {said}")
     return "\n".join(lines)
 
 

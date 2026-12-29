@@ -10,12 +10,17 @@ from pathlib import Path
 
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
+from second_self.memory.application.memory_actions import MemoryActions
+from second_self.memory.application.use_cases.brief_agent import BriefAgent
+from second_self.memory.application.use_cases.recall_work import RecallWork
+from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.picture_reader import PictureReader
 from second_self.work.application.use_cases.finish_thread import FinishThread
 from second_self.work.application.use_cases.list_threads import ListThreads
 from second_self.work.application.use_cases.merge_threads import MergeThreads
 from second_self.work.application.use_cases.move_message import MoveMessage
 from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
@@ -42,7 +47,9 @@ def database_file() -> Path:
 
 
 @contextmanager
-def open_work(history: Path) -> Iterator[WorkActions]:
+def open_work(history: Path | None = None) -> Iterator[WorkActions]:
+    """`history` is where Claude Code keeps its sessions, if that is not the usual place."""
+    history = history or Path.home() / ".claude" / "projects"
     with closing(connect(database_file())) as database:
         turns = SqliteTurnRepository(database)
         corrections = SqliteCorrectionRepository(database)
@@ -54,6 +61,7 @@ def open_work(history: Path) -> Iterator[WorkActions]:
             sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
             see_current=SeeCurrentWork(pictures),
             list_threads=ListThreads(pictures),
+            read_threads=ReadThreads(pictures),
             show=ShowThread(pictures),
             pin=PinThread(pictures, marks),
             rename=RenameThread(pictures, marks),
@@ -65,9 +73,17 @@ def open_work(history: Path) -> Iterator[WorkActions]:
         )
 
 
+def remembering(work: WorkActions) -> MemoryActions:
+    return MemoryActions(
+        brief=BriefAgent(work.sync, work.see_current, work.list_threads, work.show),
+        search=SearchMemory(work.sync, work.read_threads),
+        recall=RecallWork(work.sync, work.show, work.revisit),
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     typed = parse_arguments(argv)
-    with open_work(typed.source or Path.home() / ".claude" / "projects") as work:
+    with open_work(typed.source) as work:
         run(typed, work)

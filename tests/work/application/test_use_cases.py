@@ -75,9 +75,9 @@ class UseCasesTest(unittest.TestCase):
     def test_a_message_can_move_or_open_new_work(self) -> None:
         move = MoveMessage(self.pictures, self.corrections, lambda: 5.0)
         move.execute("t2", "t3")
-        self.assertEqual([message.id for message in self.show.execute("t3").messages], ["t2", "t3", "t4"])
+        self.assertEqual([exchange.id for exchange in self.show.execute("t3").exchanges], ["t2", "t3", "t4"])
         move.execute("t2", None)
-        self.assertEqual([message.id for message in self.show.execute("t2").messages], ["t2"])
+        self.assertEqual([exchange.id for exchange in self.show.execute("t2").exchanges], ["t2"])
 
     def test_ids_and_marks_follow_merged_work(self) -> None:
         RenameThread(self.pictures, self.marks).execute("t3", "Payments")
