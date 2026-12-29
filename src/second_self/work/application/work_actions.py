@@ -1,0 +1,28 @@
+from dataclasses import dataclass
+
+from second_self.work.application.use_cases.finish_thread import FinishThread
+from second_self.work.application.use_cases.list_threads import ListThreads
+from second_self.work.application.use_cases.merge_threads import MergeThreads
+from second_self.work.application.use_cases.move_message import MoveMessage
+from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.relocate_project import RelocateProject
+from second_self.work.application.use_cases.rename_thread import RenameThread
+from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.show_thread import ShowThread
+from second_self.work.application.use_cases.sync_history import SyncHistory
+
+
+@dataclass(frozen=True, slots=True)
+class WorkActions:
+    """Everything that can be asked about work. Each way in, such as the command line, gets this."""
+
+    sync: SyncHistory
+    see_current: SeeCurrentWork
+    list_threads: ListThreads
+    show: ShowThread
+    pin: PinThread
+    rename: RenameThread
+    finish: FinishThread
+    move_message: MoveMessage
+    merge: MergeThreads
+    relocate: RelocateProject

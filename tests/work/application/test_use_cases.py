@@ -1,0 +1,81 @@
+import unittest
+
+from second_self.work.application.errors import NothingRemembered, WorkError
+from second_self.work.application.picture_reader import PictureReader
+from second_self.work.application.use_cases.finish_thread import FinishThread
+from second_self.work.application.use_cases.list_threads import ListThreads
+from second_self.work.application.use_cases.merge_threads import MergeThreads
+from second_self.work.application.use_cases.move_message import MoveMessage
+from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.relocate_project import RelocateProject
+from second_self.work.application.use_cases.rename_thread import RenameThread
+from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.show_thread import ShowThread
+from second_self.work.application.use_cases.sync_history import SyncHistory
+from tests.work.memory import FixedHistory, MemoryCorrections, MemoryMarks, MemoryMoves, MemoryTurns
+from tests.work.samples import login, pay
+
+
+class UseCasesTest(unittest.TestCase):
+    """Two threads to work with: t1 and t2 are about login, t3 and t4 about payments."""
+
+    def setUp(self) -> None:
+        self.turns = MemoryTurns([login(1), login(2), pay(3), pay(4)])
+        self.corrections, self.marks, self.moves = MemoryCorrections(), MemoryMarks(), MemoryMoves()
+        self.pictures = PictureReader(self.turns, self.corrections, self.marks, self.moves)
+        self.show = ShowThread(self.pictures)
+
+    def merge(self, thread: str, into: str) -> None:
+        MergeThreads(self.pictures, self.corrections, lambda: 5.0).execute(thread, into)
+
+    def test_syncing_twice_adds_nothing_new(self) -> None:
+        sync = SyncHistory(FixedHistory([login(1), login(5)]), self.turns)
+        self.assertEqual((sync.execute(), sync.execute()), (1, 0))
+
+    def test_current_work(self) -> None:
+        work = SeeCurrentWork(self.pictures).execute()
+        self.assertEqual((work.current.id, work.current.warmth, work.current.messages), ("t3", 1.0, 2))
+        self.assertEqual([project.path for project in work.projects], ["d:/app"])
+        self.assertEqual(len(work.active) + len(work.recent) + work.archived, 2)
+
+    def test_nothing_can_be_seen_before_the_first_sync(self) -> None:
+        empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves)
+        with self.assertRaises(NothingRemembered):
+            SeeCurrentWork(empty).execute()
+
+    def test_finished_work_moves_to_the_archive(self) -> None:
+        FinishThread(self.pictures, self.marks, lambda: 1000.0).execute("t1")
+        self.assertEqual([thread.id for thread in ListThreads(self.pictures).execute()], ["t3"])
+        self.assertEqual([thread.id for thread in ListThreads(self.pictures).execute(with_archive=True)], ["t3", "t1"])
+
+    def test_a_message_can_move_or_open_new_work(self) -> None:
+        move = MoveMessage(self.pictures, self.corrections, lambda: 5.0)
+        move.execute("t2", "t3")
+        self.assertEqual([message.id for message in self.show.execute("t3").messages], ["t2", "t3", "t4"])
+        move.execute("t2", None)
+        self.assertEqual([message.id for message in self.show.execute("t2").messages], ["t2"])
+
+    def test_ids_and_marks_follow_merged_work(self) -> None:
+        RenameThread(self.pictures, self.marks).execute("t3", "Payments")
+        self.merge("t3", "t1")
+        for old_id in ("t3", "t4"):
+            self.assertEqual((self.show.execute(old_id).thread.id, self.show.execute(old_id).thread.name), ("t1", "Payments"))
+
+    def test_pinning_merged_work_keeps_its_name(self) -> None:
+        RenameThread(self.pictures, self.marks).execute("t3", "Payments")
+        self.merge("t3", "t1")
+        pin = PinThread(self.pictures, self.marks)
+        for pinned in (True, False):
+            pin.execute("t1", pinned)
+            thread = self.show.execute("t1").thread
+            self.assertEqual((thread.name, thread.pinned), ("Payments", pinned))
+
+    def test_a_renamed_project_keeps_its_past(self) -> None:
+        RelocateProject(self.moves).execute("D:\\App", "/d/shop/")
+        self.assertEqual(self.show.execute("t1").thread.project, "d:/shop")
+
+    def test_an_unclear_id_is_refused(self) -> None:
+        for start, said in (("nope", "No thread starts with 'nope'."), ("t", "More than one thread starts with 't'.")):
+            with self.assertRaises(WorkError) as refused:
+                self.show.execute(start)
+            self.assertEqual(str(refused.exception), said)

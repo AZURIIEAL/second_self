@@ -1,0 +1,15 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadSummary:
+    """One piece of work at a glance."""
+
+    id: str
+    name: str
+    project: str
+    layer: str
+    warmth: float  # 0 to 1
+    messages: int
+    pinned: bool
+    unfinished: bool

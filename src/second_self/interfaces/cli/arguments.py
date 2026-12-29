@@ -1,0 +1,48 @@
+import argparse
+from collections.abc import Sequence
+from pathlib import Path
+
+_ON_ONE_THREAD = {
+    "show": "the messages in a thread",
+    "pin": "keep a thread active",
+    "unpin": "let it fade again",
+    "done": "this work is finished",
+}
+
+
+class Arguments(argparse.Namespace):
+    """What was typed. A command only has the values that belong to it."""
+
+    source: Path | None
+    command: str
+    all: bool
+    thread: str
+    name: str
+    message: str
+    into: str
+    old: str
+    new: str
+
+
+def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
+    parser = argparse.ArgumentParser(prog="second-self", description="Mnemosyne, a memory of you and your work.")
+    parser.add_argument("--source", type=Path, help="Claude Code history (default: ~/.claude/projects)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("sync", help="read new history")
+    commands.add_parser("now", help="what am I working on?")
+    commands.add_parser("threads", help="list threads").add_argument("--all", action="store_true", help="with archive")
+    for name, text in _ON_ONE_THREAD.items():
+        commands.add_parser(name, help=text).add_argument("thread")
+    rename = commands.add_parser("rename", help="give a thread a name")
+    rename.add_argument("thread")
+    rename.add_argument("name")
+    move = commands.add_parser("move", help="put one message in another thread")
+    move.add_argument("message")
+    move.add_argument("thread", help="a thread, or 'new'")
+    moved = commands.add_parser("moved", help="a project folder was renamed or moved")
+    moved.add_argument("old")
+    moved.add_argument("new")
+    merge = commands.add_parser("merge", help="these two threads are the same work")
+    merge.add_argument("thread")
+    merge.add_argument("into")
+    return parser.parse_args(argv, namespace=Arguments())

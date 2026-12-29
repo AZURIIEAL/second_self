@@ -1,0 +1,66 @@
+"""The ports of the domain, kept in memory instead of on disk."""
+
+from collections.abc import Sequence
+
+from second_self.work.domain.models.ids import ThreadId, TurnId
+from second_self.work.domain.models.mark import Mark
+from second_self.work.domain.models.turn import Turn
+from second_self.work.domain.ports.correction_repository import CorrectionRepository
+from second_self.work.domain.ports.history_source import HistorySource
+from second_self.work.domain.ports.mark_repository import MarkRepository
+from second_self.work.domain.ports.project_move_repository import ProjectMoveRepository
+from second_self.work.domain.ports.turn_repository import TurnRepository
+
+
+class FixedHistory(HistorySource):
+    def __init__(self, turns: Sequence[Turn]) -> None:
+        self._turns = turns
+
+    def read(self) -> list[Turn]:
+        return list(self._turns)
+
+
+class MemoryTurns(TurnRepository):
+    def __init__(self, turns: Sequence[Turn] = ()) -> None:
+        self._turns = {turn.id: turn for turn in turns}
+
+    def save(self, turns: Sequence[Turn]) -> int:
+        before = len(self._turns)
+        self._turns.update({turn.id: turn for turn in turns})
+        return len(self._turns) - before
+
+    def all(self) -> list[Turn]:
+        return sorted(self._turns.values(), key=lambda turn: (turn.at, turn.id))
+
+
+class MemoryCorrections(CorrectionRepository):
+    def __init__(self) -> None:
+        self._threads: dict[TurnId, ThreadId] = {}
+
+    def save(self, turns: Sequence[TurnId], thread: ThreadId, at: float) -> None:
+        self._threads.update(dict.fromkeys(turns, thread))
+
+    def all(self) -> dict[TurnId, ThreadId]:
+        return dict(self._threads)
+
+
+class MemoryMarks(MarkRepository):
+    def __init__(self) -> None:
+        self._marks: dict[ThreadId, Mark] = {}
+
+    def save(self, thread: ThreadId, mark: Mark) -> None:
+        self._marks[thread] = mark
+
+    def all(self) -> dict[ThreadId, Mark]:
+        return dict(self._marks)
+
+
+class MemoryMoves(ProjectMoveRepository):
+    def __init__(self) -> None:
+        self._moves: dict[str, str] = {}
+
+    def save(self, old: str, new: str) -> None:
+        self._moves[old] = new
+
+    def all(self) -> dict[str, str]:
+        return dict(self._moves)

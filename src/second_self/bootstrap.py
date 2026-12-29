@@ -1,0 +1,68 @@
+"""Connect everything. This is the only place that knows which real parts are used."""
+
+import io
+import os
+import sys
+import time
+from collections.abc import Iterator, Sequence
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+from second_self.interfaces.cli.arguments import parse_arguments
+from second_self.interfaces.cli.commands import run
+from second_self.work.application.picture_reader import PictureReader
+from second_self.work.application.use_cases.finish_thread import FinishThread
+from second_self.work.application.use_cases.list_threads import ListThreads
+from second_self.work.application.use_cases.merge_threads import MergeThreads
+from second_self.work.application.use_cases.move_message import MoveMessage
+from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.relocate_project import RelocateProject
+from second_self.work.application.use_cases.rename_thread import RenameThread
+from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.show_thread import ShowThread
+from second_self.work.application.use_cases.sync_history import SyncHistory
+from second_self.work.application.work_actions import WorkActions
+from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
+from second_self.work.infrastructure.sqlite.correction_repository import SqliteCorrectionRepository
+from second_self.work.infrastructure.sqlite.database import connect
+from second_self.work.infrastructure.sqlite.mark_repository import SqliteMarkRepository
+from second_self.work.infrastructure.sqlite.project_move_repository import SqliteProjectMoveRepository
+from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
+
+
+def data_folder() -> Path:
+    return Path(os.environ.get("SECOND_SELF_HOME") or Path(__file__).resolve().parents[2] / "data")
+
+
+def database_file() -> Path:
+    return data_folder() / "second-self.db"
+
+
+@contextmanager
+def open_work(history: Path) -> Iterator[WorkActions]:
+    with closing(connect(database_file())) as database:
+        turns = SqliteTurnRepository(database)
+        corrections = SqliteCorrectionRepository(database)
+        marks = SqliteMarkRepository(database)
+        moves = SqliteProjectMoveRepository(database)
+        pictures = PictureReader(turns, corrections, marks, moves)
+        yield WorkActions(
+            sync=SyncHistory(ClaudeCodeHistory(history), turns),
+            see_current=SeeCurrentWork(pictures),
+            list_threads=ListThreads(pictures),
+            show=ShowThread(pictures),
+            pin=PinThread(pictures, marks),
+            rename=RenameThread(pictures, marks),
+            finish=FinishThread(pictures, marks, time.time),
+            move_message=MoveMessage(pictures, corrections, time.time),
+            merge=MergeThreads(pictures, corrections, time.time),
+            relocate=RelocateProject(moves),
+        )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    typed = parse_arguments(argv)
+    with open_work(typed.source or Path.home() / ".claude" / "projects") as work:
+        run(typed, work)
