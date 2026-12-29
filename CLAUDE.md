@@ -77,7 +77,7 @@ Later stages add areas beside `work/`: `memory/`, `character/` and `direction/`.
 
 ## Checks
 
-Run both before every commit:
+Run both before every commit, from the virtual environment (`.venv`, set up as in [README.md](README.md)):
 
 ```bash
 python -m mypy

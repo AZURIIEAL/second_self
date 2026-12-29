@@ -4,37 +4,47 @@ A memory of one developer and their work, for any AI agent to plug into. The age
 
 **Now: stage 1, follow the work.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and estimates how close each one is to your mind. Agents cannot connect to it yet; that is stage 2.
 
+## Set it up
+
+Needs Python 3.11 or newer. Once installed, it uses nothing else.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+```
+
 ## Use it
 
-Needs Python 3.11 or newer, and nothing else.
-
 ```bash
-python -m second_self sync            # read new history
-python -m second_self now             # what am I working on?
-python -m second_self threads --all   # everything, with ids
-python -m second_self show <thread>   # the messages in one thread
+second-self sync            # read new history
+second-self now             # what am I working on?
+second-self threads --all   # everything, with ids
+second-self show <thread>   # the messages in one thread
 ```
 
 When it is wrong, tell it. Corrections are kept and always win.
 
 ```bash
-python -m second_self merge <thread> <into>      # these are the same work
-python -m second_self move <message> <thread>    # this message belongs there (or: new)
-python -m second_self rename <thread> "Login"
-python -m second_self pin <thread>               # keep it active (undo: unpin)
-python -m second_self done <thread>              # finished, let it go
-python -m second_self moved <old> <new>          # a project folder was renamed
+second-self merge <thread> <into>      # these are the same work
+second-self move <message> <thread>    # this message belongs there (or: new)
+second-self rename <thread> "Login"
+second-self pin <thread>               # keep it active (undo: unpin)
+second-self done <thread>              # finished, let it go
+second-self moved <old> <new>          # a project folder was renamed
 ```
 
 ## How it works
 
-| File | What it does |
+The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full structure and the rules.
+
+| Folder in `src/second_self/` | What it does |
 | --- | --- |
-| `history.py` | Turns raw history into what you asked, and what happened because of it |
-| `redact.py` | Removes passwords and keys before anything is stored |
-| `threads.py` | Decides which piece of work each message belongs to |
-| `heat.py` | Learns how you come back to things, and sets the layers from that |
-| `store.py` | The local database, `data/second-self.db` |
+| `work/domain/` | The rules: which piece of work a message belongs to, how warm it is, when you drift or juggle |
+| `work/application/` | One file for each thing you can ask, and the plain values it answers with |
+| `work/infrastructure/` | Reads Claude Code history, removes passwords and keys, and keeps the local database |
+| `interfaces/cli/` | The commands |
+| `bootstrap.py` | Connects all of it |
 
 **Threads.** Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing.
 
@@ -65,6 +75,7 @@ Known limits:
 ## Check it
 
 ```bash
-python -m unittest discover -s tests
-python scripts/measure.py
+python -m mypy                  # strict types
+python -m unittest              # tests, including the structure rules
+python -m evaluation.measure    # the scores above
 ```
