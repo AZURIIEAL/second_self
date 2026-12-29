@@ -7,6 +7,7 @@ import json
 from collections.abc import Iterator, Mapping
 from typing import TypeAlias
 
+from second_self.work.domain.models.choice import Choice
 from second_self.work.infrastructure.claude_code.models.record import Block, Record
 from second_self.work.infrastructure.claude_code.models.text_block import TextBlock
 from second_self.work.infrastructure.claude_code.models.tool_call import ToolCall
@@ -33,6 +34,7 @@ def parse_record(line: str) -> Record | None:
         folder=_text(raw.get("cwd")),
         branch=_text(raw.get("gitBranch")),
         blocks=blocks,
+        choices=tuple(_choices(_mapping(raw.get("toolUseResult")))),
         title=_text(raw.get("aiTitle")) if kind == "ai-title" else "",
         is_prompt=kind == "user" and not any(isinstance(b, ToolResult) for b in blocks) and _is_human(raw),
         is_side_task=bool(raw.get("isSidechain")),
@@ -87,6 +89,17 @@ def _block(raw: Raw) -> Block | None:
             return ToolResult(_text(raw.get("tool_use_id")), bool(raw.get("is_error")))
         case _:
             return None
+
+
+def _choices(result: Raw) -> Iterator[Choice]:
+    """The questions of an agent that the developer answered. Skipped ones were not a choice."""
+    answers, questions = _mapping(result.get("answers")), result.get("questions")
+    for asked in map(_mapping, questions if isinstance(questions, list) else ()):
+        question, options = _text(asked.get("question")), asked.get("options")
+        picked = _text(answers.get(question))
+        if question and picked:
+            offered = map(_mapping, options if isinstance(options, list) else ())
+            yield Choice(question, tuple(_text(option.get("label")) for option in offered), picked)
 
 
 def _mapping(value: object) -> Raw:

@@ -26,7 +26,8 @@ class NoteAboutDeveloperTool(Tool):
                 "statement": {"type": "string", "description": "What is true of them, in one short sentence."},
                 "quote": {
                     "type": "string",
-                    "description": "Their exact words that show it, copied from their message, typing mistakes included.",
+                    "description": "Their exact words that show it, copied from their message, typing mistakes included."
+                    " Something they decided is quoted as 'question → picked'.",
                 },
                 "known": {"type": "string", "description": "The id of a known trait, when this is more evidence for it."},
             },

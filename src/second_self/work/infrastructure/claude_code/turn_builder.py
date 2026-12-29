@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.ids import SessionId, TurnId
 from second_self.work.domain.models.involvement import EDITED, MENTIONED, OPENED
 from second_self.work.domain.models.turn import Turn
@@ -38,10 +39,12 @@ class TurnBuilder:
         self._tests_failing: bool | None = None
         self._said: list[str] = []
         self._tools: set[str] = set()
+        self._choices: list[Choice] = []
         for path in opened_files(prompt.text):
             self._touch(path, MENTIONED)
 
     def follow(self, record: Record) -> None:
+        self._choices += [Choice(redact(c.question), c.options, redact(c.picked)) for c in record.choices]
         for block in record.blocks:
             match block:
                 case TextBlock() if record.kind == "assistant":
@@ -67,6 +70,7 @@ class TurnBuilder:
             reply=self._gist(),
             title=redact(title),
             outcome=redact(self._said[-1])[:_OUTCOME] if self._said else "",
+            choices=tuple(self._choices),
             only_memory=self._asked_only_memory(),
         )
 

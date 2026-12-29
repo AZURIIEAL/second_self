@@ -6,6 +6,7 @@ from second_self.memory.application.dto.excerpt import Excerpt
 from second_self.memory.application.dto.work_in_brief import WorkInBrief
 from second_self.memory.application.dto.work_in_detail import WorkInDetail
 from second_self.memory.domain.services.shortening import shorten
+from second_self.work.application.dto.decision import Decision
 from second_self.work.application.dto.exchange import Exchange
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.application.dto.thread_summary import ThreadSummary
@@ -20,7 +21,14 @@ def in_brief(thread: ThreadSummary) -> WorkInBrief:
 def excerpt(exchange: Exchange, asked: int, outcome: int) -> Excerpt:
     """`asked` and `outcome` are the characters there is room for."""
     told = shorten(exchange.outcome, outcome) if outcome else ""
-    return Excerpt(exchange.id, exchange.at, shorten(exchange.asked, asked), told)
+    return Excerpt(
+        exchange.id, exchange.at, shorten(exchange.asked, asked), told, tuple(map(_decided, exchange.decisions))
+    )
+
+
+def _decided(decision: Decision) -> str:
+    instead = f" (instead of: {' | '.join(decision.turned_down)})" if decision.turned_down else ""
+    return f"{shorten(' '.join(decision.question.split()), 200)} → {decision.picked}{instead}"
 
 
 def latest(detail: ThreadDetail, count: int, asked: int, outcome: int) -> WorkInDetail:

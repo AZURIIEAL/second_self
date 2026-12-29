@@ -12,6 +12,7 @@ from second_self.memory.domain.services.words import telling_words
 # How much a word counts, by where it stands. Compared with others in evaluation/recall.py.
 _ASKED: Final = 2.0
 _OUTCOME: Final = 1.0
+_DECIDED: Final = 1.0
 _PLACES: Final = 0.3
 
 _REPEATING: Final = 1.2  # how soon repeating a word stops adding anything
@@ -28,6 +29,7 @@ class MemorySearch:
         for weight, texts in (
             (_ASKED, [memory.asked for memory in memories]),
             (_OUTCOME, [memory.outcome for memory in memories]),
+            (_DECIDED, [memory.decided for memory in memories]),
             (_PLACES, [memory.places for memory in memories]),
         ):
             self._read(weight, [telling_words(text) for text in texts])

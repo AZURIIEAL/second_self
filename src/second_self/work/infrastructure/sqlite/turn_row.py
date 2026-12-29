@@ -1,6 +1,7 @@
 import json
 from typing import NamedTuple, Self
 
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.ids import SessionId, TurnId
 from second_self.work.domain.models.involvement import EDITED
 from second_self.work.domain.models.turn import Turn
@@ -24,6 +25,7 @@ class TurnRow(NamedTuple):
     outcome: str
     changed: str | None  # None: from before this was kept
     only_memory: int
+    choices: str
 
     @classmethod
     def from_turn(cls, turn: Turn) -> Self:
@@ -31,12 +33,14 @@ class TurnRow(NamedTuple):
             turn.id, turn.session, turn.at, turn.project, turn.branch, turn.text, json.dumps(dict(turn.files)),
             turn.commits, turn.merged, turn.tests_failing, turn.reply, turn.title,
             turn.outcome, json.dumps(turn.changed), turn.only_memory,
+            json.dumps([[choice.question, choice.options, choice.picked] for choice in turn.choices]),
         )  # fmt: skip
 
     def to_turn(self) -> Turn:
         files: dict[str, float] = json.loads(self.files)
         edited = [path for path, involvement in files.items() if involvement >= EDITED]
         changed: list[str] = json.loads(self.changed) if self.changed is not None else edited
+        choices: list[tuple[str, list[str], str]] = json.loads(self.choices)
         return Turn(
             id=TurnId(self.id),
             session=SessionId(self.session),
@@ -53,4 +57,5 @@ class TurnRow(NamedTuple):
             outcome=self.outcome,
             changed=tuple(changed),
             only_memory=bool(self.only_memory),
+            choices=tuple(Choice(question, tuple(options), picked) for question, options, picked in choices),
         )

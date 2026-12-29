@@ -42,6 +42,7 @@ def memories_of(detail: ThreadDetail) -> list[Memory]:
             thread=detail.thread.id,
             asked=exchange.asked,
             outcome=exchange.outcome,
+            decided="\n".join(f"{decision.question} {decision.picked}" for decision in exchange.decisions),
             places=" ".join((project, *map(_folder, exchange.changed))),
         )
         for exchange in detail.exchanges

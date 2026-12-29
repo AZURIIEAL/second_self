@@ -65,8 +65,11 @@ def _line(work: WorkInBrief) -> str:
 
 
 def _excerpt(excerpt: Excerpt) -> str:
-    asked = f"- {_day(excerpt.at)} [id {excerpt.id[:_ID]}] Developer: {_inline(excerpt.asked)}"
-    return f"{asked}\n  Result: {_inline(excerpt.outcome)}" if excerpt.outcome else asked
+    lines = [f"- {_day(excerpt.at)} [id {excerpt.id[:_ID]}] Developer: {_inline(excerpt.asked)}"]
+    lines += [f"  Decided: {_inline(decision)}" for decision in excerpt.decided]
+    if excerpt.outcome:
+        lines.append(f"  Result: {_inline(excerpt.outcome)}")
+    return "\n".join(lines)
 
 
 def _name(name: str) -> str:

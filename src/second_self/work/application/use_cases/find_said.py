@@ -3,14 +3,15 @@ from second_self.work.domain.ports.turn_repository import TurnRepository
 
 
 class FindSaid:
-    """The last time the developer said exactly this."""
+    """The last time the developer said exactly this, or chose it when asked."""
 
     def __init__(self, turns: TurnRepository) -> None:
         self._turns = turns
 
     def execute(self, words: str) -> Message | None:
         wanted = _plain(words)
-        said = (turn for turn in reversed(self._turns.all()) if wanted in _plain(turn.text))
+        latest_first = reversed(self._turns.all())
+        said = (t for t in latest_first if wanted in _plain(t.text) or any(c.is_quoted_by(words) for c in t.choices))
         turn = next(said, None) if wanted else None
         return Message(turn.id, turn.session, turn.at, turn.text) if turn else None
 

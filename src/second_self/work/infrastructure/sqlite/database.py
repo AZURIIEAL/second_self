@@ -38,6 +38,7 @@ _STEPS = (
         PRIMARY KEY (trait, message)
     );
     """,
+    "ALTER TABLE turns ADD COLUMN choices TEXT NOT NULL DEFAULT '[]'",
 )
 
 

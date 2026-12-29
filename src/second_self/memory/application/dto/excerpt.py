@@ -9,3 +9,4 @@ class Excerpt:
     at: float  # seconds since 1970
     asked: str
     outcome: str  # empty when there was no room for it
+    decided: tuple[str, ...]  # what they chose when asked, as "question → picked (instead of: ...)"

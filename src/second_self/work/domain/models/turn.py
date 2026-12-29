@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.ids import SessionId, TurnId
 
 
@@ -22,6 +23,7 @@ class Turn:
     title: str = ""  # the session's title, on its first turn only
     outcome: str = ""  # what the agent reported at the end, which is what there is to remember
     changed: tuple[str, ...] = ()  # files that got new contents, by an editor or by a command
+    choices: tuple[Choice, ...] = ()  # what the developer decided when the agent asked
     only_memory: bool = False  # the agent did nothing but ask this memory
 
     @property
@@ -31,4 +33,4 @@ class Turn:
     @property
     def is_work(self) -> bool:
         """Asking what you were working on is not work, and neither is a message nobody answered yet."""
-        return (bool(self.reply) or bool(self.changed)) and not self.only_memory
+        return (bool(self.reply) or bool(self.changed) or bool(self.choices)) and not self.only_memory

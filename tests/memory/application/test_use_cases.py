@@ -12,6 +12,7 @@ from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.turn import Turn
 from tests.work.memory import (
     FixedHistory,
@@ -63,6 +64,13 @@ class MemoryUseCasesTest(unittest.TestCase):
         self.assertEqual((found.work.id, found.work.layer), ("t1", "archive"))
         self.assertIn("minutes and not in seconds", found.excerpts[0].outcome)
         self.assertEqual(self.search.execute("cookie", project="other"), [])
+
+    def test_decisions_are_told_with_what_was_turned_down(self) -> None:
+        choice = Choice("Where do sessions live?", ("Redis", "Cookies"), "Cookies")
+        self.remember([replace(login(1), choices=(choice,)), pay(2)])
+        told = "Where do sessions live? → Cookies (instead of: Redis)"
+        self.assertEqual(self.recall.execute("t1").excerpts[0].decided, (told,))
+        self.assertEqual(self.search.execute("where do sessions live")[0].excerpts[0].decided, (told,))
 
     def test_recalling_makes_it_fresh_again(self) -> None:
         told = self.recall.execute("t1")

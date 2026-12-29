@@ -46,4 +46,4 @@ def _tell(exchange: Exchange, work: str, size: int) -> Excerpt:
 
 
 def _length(excerpts: Sequence[Excerpt]) -> int:
-    return sum(len(told.asked) + len(told.outcome) for told in excerpts)
+    return sum(len(told.asked) + len(told.outcome) + sum(map(len, told.decided)) for told in excerpts)

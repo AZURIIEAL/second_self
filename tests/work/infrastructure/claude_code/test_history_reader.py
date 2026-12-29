@@ -4,6 +4,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.turn import Turn
 from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
 from second_self.work.infrastructure.sqlite.bookmarks import SqliteBookmarks
@@ -71,6 +72,16 @@ class HistoryReaderTest(unittest.TestCase):
         self.write("one", prompt("u1", pasted), record("assistant", "a1", [{"type": "text", "text": said}]))
         (got,) = self.sync()
         self.assertNotIn("ghp_", got.text + got.reply + got.outcome)
+
+    def test_what_the_developer_chose_is_kept(self) -> None:
+        options = [{"label": "SQLite (Recommended)"}, {"label": "Postgres"}]
+        asked = [{"question": "Which database?", "options": options}, {"question": "Which port?", "options": []}]
+        result = {"questions": asked, "answers": {"Which database?": "Postgres"}}
+        answer = record("user", "r1", [{"type": "tool_result", "tool_use_id": "x"}], toolUseResult=result)
+        self.write("one", prompt("u1", "set up storage"), record("assistant", "a1", [tool("x", "AskUserQuestion")]), answer)
+        (got,) = self.sync()
+        self.assertEqual(got.choices, (Choice("Which database?", ("SQLite (Recommended)", "Postgres"), "Postgres"),))
+        self.assertEqual(SqliteTurnRepository(self.db).all(), [got])
 
     def test_only_news_is_read(self) -> None:
         self.write("one", prompt("u1", "first"))

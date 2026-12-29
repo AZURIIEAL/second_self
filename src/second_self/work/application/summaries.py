@@ -1,10 +1,12 @@
 """Turn domain models into the plain values that leave the application."""
 
+from second_self.work.application.dto.decision import Decision
 from second_self.work.application.dto.exchange import Exchange
 from second_self.work.application.dto.project_summary import ProjectSummary
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.application.dto.thread_summary import ThreadSummary
 from second_self.work.application.work_picture import WorkPicture
+from second_self.work.domain.models.choice import Choice
 from second_self.work.domain.models.project import Project
 from second_self.work.domain.models.thread import Thread
 from second_self.work.domain.models.turn import Turn
@@ -40,5 +42,11 @@ def _exchange(turn: Turn) -> Exchange:
         asked=turn.text,
         outcome=turn.outcome or turn.reply,  # history from before outcomes were kept only has the reply
         changed=turn.changed,
+        decisions=tuple(map(_decision, turn.choices)),
         is_work=turn.is_work,
     )
+
+
+def _decision(choice: Choice) -> Decision:
+    turned_down = tuple(option for option in choice.options if option not in choice.picked)
+    return Decision(choice.question, choice.picked, turned_down)
