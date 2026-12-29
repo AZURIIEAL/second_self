@@ -2,16 +2,26 @@
 
 import io
 import os
+import sqlite3
 import sys
 import time
 from collections.abc import Iterator, Sequence
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from second_self.character.application.character_actions import CharacterActions
+from second_self.character.application.use_cases.confirm_trait import ConfirmTrait
+from second_self.character.application.use_cases.correct_trait import CorrectTrait
+from second_self.character.application.use_cases.know_developer import KnowDeveloper
+from second_self.character.application.use_cases.note_trait import NoteTrait
+from second_self.character.application.use_cases.reject_trait import RejectTrait
+from second_self.character.infrastructure.sqlite.trait_repository import SqliteTraitRepository
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
 from second_self.interfaces.mcp.server import McpServer
+from second_self.interfaces.mcp.tools.about_developer import AboutDeveloperTool
 from second_self.interfaces.mcp.tools.current_work import CurrentWorkTool
+from second_self.interfaces.mcp.tools.note_about_developer import NoteAboutDeveloperTool
 from second_self.interfaces.mcp.tools.recall_work import RecallWorkTool
 from second_self.interfaces.mcp.tools.search_memory import SearchMemoryTool
 from second_self.memory.application.memory_actions import MemoryActions
@@ -19,6 +29,7 @@ from second_self.memory.application.use_cases.brief_agent import BriefAgent
 from second_self.memory.application.use_cases.recall_work import RecallWork
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.picture_reader import PictureReader
+from second_self.work.application.use_cases.find_said import FindSaid
 from second_self.work.application.use_cases.finish_thread import FinishThread
 from second_self.work.application.use_cases.list_threads import ListThreads
 from second_self.work.application.use_cases.merge_threads import MergeThreads
@@ -52,29 +63,34 @@ def database_file() -> Path:
 
 @contextmanager
 def open_work(history: Path | None = None) -> Iterator[WorkActions]:
+    with closing(connect(database_file())) as database:
+        yield following(database, history)
+
+
+def following(database: sqlite3.Connection, history: Path | None = None) -> WorkActions:
     """`history` is where Claude Code keeps its sessions, if that is not the usual place."""
     history = history or Path.home() / ".claude" / "projects"
-    with closing(connect(database_file())) as database:
-        turns = SqliteTurnRepository(database)
-        corrections = SqliteCorrectionRepository(database)
-        marks = SqliteMarkRepository(database)
-        moves = SqliteProjectMoveRepository(database)
-        revisits = SqliteRevisitRepository(database)
-        pictures = PictureReader(turns, corrections, marks, moves, revisits)
-        yield WorkActions(
-            sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
-            see_current=SeeCurrentWork(pictures),
-            list_threads=ListThreads(pictures),
-            read_threads=ReadThreads(pictures),
-            show=ShowThread(pictures),
-            pin=PinThread(pictures, marks),
-            rename=RenameThread(pictures, marks),
-            finish=FinishThread(pictures, marks, time.time),
-            move_message=MoveMessage(pictures, corrections, time.time),
-            merge=MergeThreads(pictures, corrections, time.time),
-            relocate=RelocateProject(moves),
-            revisit=RevisitThread(pictures, revisits, time.time),
-        )
+    turns = SqliteTurnRepository(database)
+    corrections = SqliteCorrectionRepository(database)
+    marks = SqliteMarkRepository(database)
+    moves = SqliteProjectMoveRepository(database)
+    revisits = SqliteRevisitRepository(database)
+    pictures = PictureReader(turns, corrections, marks, moves, revisits)
+    return WorkActions(
+        sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
+        see_current=SeeCurrentWork(pictures),
+        list_threads=ListThreads(pictures),
+        read_threads=ReadThreads(pictures),
+        show=ShowThread(pictures),
+        pin=PinThread(pictures, marks),
+        rename=RenameThread(pictures, marks),
+        finish=FinishThread(pictures, marks, time.time),
+        move_message=MoveMessage(pictures, corrections, time.time),
+        merge=MergeThreads(pictures, corrections, time.time),
+        relocate=RelocateProject(moves),
+        revisit=RevisitThread(pictures, revisits, time.time),
+        find_said=FindSaid(turns),
+    )
 
 
 def remembering(work: WorkActions) -> MemoryActions:
@@ -85,9 +101,26 @@ def remembering(work: WorkActions) -> MemoryActions:
     )
 
 
-def agent_server(memory: MemoryActions) -> McpServer:
+def knowing(database: sqlite3.Connection, work: WorkActions) -> CharacterActions:
+    traits = SqliteTraitRepository(database)
+    return CharacterActions(
+        know=KnowDeveloper(traits),
+        note=NoteTrait(work.sync, work.find_said, traits),
+        confirm=ConfirmTrait(traits),
+        correct=CorrectTrait(traits),
+        reject=RejectTrait(traits),
+    )
+
+
+def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServer:
     return McpServer(
-        [CurrentWorkTool(memory.brief, str(Path.cwd())), SearchMemoryTool(memory.search), RecallWorkTool(memory.recall)]
+        [
+            CurrentWorkTool(memory.brief, character.know, str(Path.cwd())),
+            SearchMemoryTool(memory.search),
+            RecallWorkTool(memory.recall),
+            AboutDeveloperTool(character.know),
+            NoteAboutDeveloperTool(character.note),
+        ]
     )
 
 
@@ -95,9 +128,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     typed = parse_arguments(argv)
-    with open_work(typed.source) as work:
-        memory = remembering(work)
+    with closing(connect(database_file())) as database:
+        work = following(database, typed.source)
+        memory, character = remembering(work), knowing(database, work)
         if typed.command == "mcp":
-            agent_server(memory).serve(sys.stdin.buffer, sys.stdout.buffer)
+            agent_server(memory, character).serve(sys.stdin.buffer, sys.stdout.buffer)
         else:
-            run(typed, work, memory)
+            run(typed, work, memory, character)

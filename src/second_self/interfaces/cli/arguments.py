@@ -22,6 +22,8 @@ class Arguments(argparse.Namespace):
     into: str
     old: str
     words: list[str]
+    trait: str
+    statement: str
     new: str
 
 
@@ -33,6 +35,12 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
     commands.add_parser("now", help="what am I working on?")
     commands.add_parser("context", help="what an agent is told when it starts")
     commands.add_parser("search", help="find past work").add_argument("words", nargs="+")
+    commands.add_parser("me", help="what is known about you, and why")
+    for name, text in {"agree": "yes, this is true of me", "reject": "no, this is not true of me"}.items():
+        commands.add_parser(name, help=text).add_argument("trait")
+    correct = commands.add_parser("correct", help="say what is true of you instead")
+    correct.add_argument("trait")
+    correct.add_argument("statement")
     commands.add_parser("mcp", help="let agents ask this memory; they start this themselves")
     commands.add_parser("threads", help="list threads").add_argument("--all", action="store_true", help="with archive")
     for name, text in _ON_ONE_THREAD.items():

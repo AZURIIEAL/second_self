@@ -31,6 +31,13 @@ _STEPS = (
         path TEXT PRIMARY KEY, size INTEGER NOT NULL, modified INTEGER NOT NULL, folder TEXT NOT NULL, reading TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE traits (id TEXT PRIMARY KEY, statement TEXT NOT NULL, confirmed INTEGER NOT NULL, rejected INTEGER NOT NULL);
+    CREATE TABLE evidence (
+        trait TEXT NOT NULL, message TEXT NOT NULL, session TEXT NOT NULL, at REAL NOT NULL, quote TEXT NOT NULL,
+        PRIMARY KEY (trait, message)
+    );
+    """,
 )
 
 

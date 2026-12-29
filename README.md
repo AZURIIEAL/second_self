@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. It does not learn your character yet; that is stage 3.
+**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** agents can note how you like to work, with your own words as proof, but nothing has been learned yet and it is not proven to predict your choices.
 
 ## Set it up
 
@@ -29,6 +29,8 @@ Keep the name `second-self`: that is how Mnemosyne recognises questions about wo
 | `current_work` | Know what you are working on: active work in detail, recent work in one line each |
 | `search_memory` | Find any past work by its words, even misspelled |
 | `recall_work` | Read one piece of work from start to end. It is then fresh in mind again |
+| `about_developer` | See what is known about how you like to work, and why |
+| `note_about_developer` | Note a lasting preference, quoting you exactly |
 
 New history is read before each answer, so there is nothing to keep running.
 
@@ -54,6 +56,19 @@ second-self done <thread>              # finished, let it go
 second-self moved <old> <new>          # a project folder was renamed
 ```
 
+## What it knows about you
+
+```bash
+second-self me                        # what is known, with your words as evidence
+second-self agree <id>                # yes, this is true
+second-self correct <id> "..."        # no, this is what is true
+second-self reject <id>               # not true, and never learn it again
+```
+
+- An agent has to quote you exactly. A quote you never typed is refused, so its own guesses cannot become beliefs about you.
+- It counts as known, and is told to new agents, only after you showed it in three different sessions, or when you agree.
+- `reject` deletes the evidence. Only the sentence itself stays, so that it is not learned again.
+
 ## How it works
 
 The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full structure and the rules.
@@ -62,6 +77,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 | --- | --- |
 | `work/` | Follows the work: which thread a message belongs to, how warm it is, when you drift or juggle. Also reads the history, removes passwords and keys, and keeps the local database |
 | `memory/` | Remembers: decides what an agent is told, and searches the past |
+| `character/` | Knows you: what you prefer, and the proof for it |
 | `interfaces/` | The ways in: `cli/` for you, `mcp/` for agents |
 | `bootstrap.py` | Connects all of it |
 

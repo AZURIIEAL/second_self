@@ -3,11 +3,15 @@ import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from second_self.bootstrap import main
+from second_self.bootstrap import database_file, main
+from second_self.character.domain.models.evidence import Evidence
+from second_self.character.domain.models.trait import Trait
+from second_self.character.infrastructure.sqlite.trait_repository import SqliteTraitRepository
+from second_self.work.infrastructure.sqlite.database import connect
 
 
 class BootstrapTest(unittest.TestCase):
@@ -53,3 +57,14 @@ class BootstrapTest(unittest.TestCase):
         with patch("sys.stdin", io.TextIOWrapper(io.BytesIO(asked))), patch("sys.stdout", io.TextIOWrapper(answers)):
             main(["--source", str(self.history), "mcp"])
             self.assertIn(b"simpler than tokens", answers.getvalue())
+
+    def test_what_is_known_about_the_developer_is_theirs_to_judge(self) -> None:
+        with closing(connect(database_file())) as db:
+            SqliteTraitRepository(db).save(Trait("abc123", "Likes tabs", (Evidence("m1", "s1", 0.0, "use tabs please"),)))
+        self.assertIn("Likes tabs [id abc123] (noticed; shown once)", self.run_command("me"))
+        self.assertIn("(earned; confirmed by the developer)", self.run_command("correct", "abc", "Likes spaces"))
+        self.assertIn("Likes spaces", self.run_command("me"))
+        self.assertIn("not to be learned again: Likes spaces", self.run_command("reject", "abc"))
+        self.assertEqual(self.run_command("me"), "Nothing is known about the developer yet.\n")
+        with self.assertRaisesRegex(SystemExit, "No trait starts with 'zzz'."):
+            self.run_command("agree", "zzz")

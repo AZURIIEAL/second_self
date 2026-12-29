@@ -25,6 +25,7 @@ src/second_self/
 │   │   └── use_cases/       one action per file
 │   └── infrastructure/      the real versions of the ports
 ├── memory/                  stage 2: remember what was done, and tell agents (same layers)
+├── character/               stage 3: know the developer (same layers)
 ├── interfaces/              ways in: parsing and printing only
 │   ├── cli/                 for the developer
 │   └── mcp/                 for agents
@@ -33,7 +34,7 @@ tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Later stages add areas beside these: `character/` and `direction/`. Create one when its stage begins, not before.
+Stage 4 adds `direction/` beside these. Create it when that stage begins, not before.
 
 ## Dependencies point inward
 
@@ -96,4 +97,4 @@ When history is read differently, raise `_VERSION` in `history_reader.py`, or ol
 ## Writing
 
 - Plain words in names, comments and docs. A comment says why, not what.
-- Mnemosyne learns only from what the developer said and did, never from its own guesses.
+- Mnemosyne learns only from what the developer said and did, never from its own guesses. A trait without their exact words is refused.

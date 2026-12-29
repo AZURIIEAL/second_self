@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from second_self.work.application.use_cases.find_said import FindSaid
 from second_self.work.application.use_cases.finish_thread import FinishThread
 from second_self.work.application.use_cases.list_threads import ListThreads
 from second_self.work.application.use_cases.merge_threads import MergeThreads
@@ -30,3 +31,4 @@ class WorkActions:
     merge: MergeThreads
     relocate: RelocateProject
     revisit: RevisitThread
+    find_said: FindSaid
