@@ -1,5 +1,7 @@
 import math
 from dataclasses import dataclass, field
+from itertools import repeat
+from operator import mul
 
 from second_self.work.domain.models.vector import Vector
 
@@ -35,5 +37,6 @@ class Topic:
     def resembles(self, text: Vector) -> float:
         if not text or not self.length:
             return 0.0
-        shared = sum(strength * self.words[piece] for piece, strength in text.items() if piece in self.words)
+        # Runs for every thread and every turn, so it is written to loop inside Python itself.
+        shared = sum(map(mul, text.values(), map(self.words.get, text, repeat(0.0))))
         return shared / math.sqrt(self.length)

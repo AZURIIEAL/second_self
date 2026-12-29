@@ -1,10 +1,11 @@
 """Logistic regression: learn the chance of something from past examples of it."""
 
 import math
+from collections import Counter
 from collections.abc import Sequence
 from typing import TypeAlias
 
-Example: TypeAlias = tuple[list[float], bool]
+Example: TypeAlias = tuple[tuple[float, ...], bool]
 
 
 def chance(weights: Sequence[float], signs: Sequence[float]) -> float:
@@ -15,15 +16,18 @@ def chance(weights: Sequence[float], signs: Sequence[float]) -> float:
 def fit_chance(examples: Sequence[Example], prior: Sequence[float], trust: float = 20.0) -> tuple[float, ...]:
     """Newton's method, held near the prior until there is evidence."""
     w, n = list(prior), len(prior)
+    distinct = Counter(examples)  # the same example many times is worked out once
     for _ in range(12):
         slope = [-trust * (w[i] - prior[i]) for i in range(n)]
         curve = [[trust if i == j else 0.0 for j in range(n)] for i in range(n)]
-        for x, y in examples:
+        for (x, y), times in distinct.items():
             p = chance(w, x)
-            for i in range(n):
-                slope[i] += (y - p) * x[i]
-                for j in range(n):
-                    curve[i][j] += p * (1 - p) * x[i] * x[j]
+            pull, bend = times * (y - p), times * p * (1 - p)
+            for i, value in enumerate(x):
+                slope[i] += pull * value
+                row, bent = curve[i], bend * value
+                for j, other in enumerate(x):
+                    row[j] += bent * other
         step = _solve(curve, slope)
         w = [a + b for a, b in zip(w, step)]
         if max(map(abs, step)) < 1e-5:

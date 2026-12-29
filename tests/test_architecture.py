@@ -11,7 +11,7 @@ PACKAGE: Final = "second_self"
 AREAS: Final = {"work", "memory", "character", "direction"}
 
 # Pure tools. Anything that touches files, a database, the network or the clock is left out.
-PURE: Final = {"bisect", "collections", "dataclasses", "datetime", "enum", "math", "re", "statistics", "typing"}
+PURE: Final = {"bisect", "collections", "dataclasses", "datetime", "enum", "itertools", "math", "operator", "re", "statistics", "typing"}
 CLOCK: Final = {"now", "today", "utcnow"}
 
 LAYERS: Final = {

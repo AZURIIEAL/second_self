@@ -20,7 +20,7 @@ LIKELY: Final = 0.25
 UNLIKELY: Final = 0.03
 
 
-def signs(activity: Activity, now: int) -> list[float]:
+def signs(activity: Activity, now: int) -> tuple[float, ...]:
     """What could be known at that moment, and nothing later.
 
     In order: always, silence, size, unfinished, returns.
@@ -29,7 +29,7 @@ def signs(activity: Activity, now: int) -> list[float]:
     ticks = [tick for tick in activity.attention if tick <= now]
     returns = sum(b - a > 1 for a, b in zip(ticks, ticks[1:]))
     unfinished = float(activity.has_loose_ends(now))
-    return [1.0, math.log1p(now - ticks[-1]), math.log1p(count), unfinished, math.log1p(returns)]
+    return (1.0, math.log1p(now - ticks[-1]), math.log1p(count), unfinished, math.log1p(returns))
 
 
 def heat(activity: Activity, now: int, rhythm: Rhythm) -> float:
