@@ -1,0 +1,92 @@
+# Second Self
+
+A memory of one developer and their work, for any AI agent to plug into. [PLAN.md](PLAN.md) holds the idea and the four stages. Read it before you design anything.
+
+These are the rules for all code in this repository. If a rule gets in the way, say so and ask. Do not quietly work around it.
+
+## Language
+
+- Python 3.11 or newer.
+- The product has no runtime dependencies. Ask before adding one.
+
+## Structure
+
+The code follows Domain-Driven Design. Each **area** of the domain has its own folder, and every area has the same layers.
+
+```
+src/second_self/
+├── work/                    stage 1: follow the work
+│   ├── domain/              pure rules: no files, no database, no clock
+│   │   ├── models/          one model per file
+│   │   ├── ports/           one interface per file: what the domain needs from outside
+│   │   └── services/        rules that do not belong to a single model
+│   ├── application/
+│   │   ├── dto/             one DTO per file: what leaves the application
+│   │   └── use_cases/       one action per file
+│   └── infrastructure/      the real versions of the ports
+├── interfaces/              ways in, such as the command line: parsing and printing only
+└── bootstrap.py             the one place that connects everything
+tests/                       same layout as src/second_self
+evaluation/                  scoring and tuning, never imported by the product
+```
+
+Later stages add areas beside `work/`: `memory/`, `character/` and `direction/`. Create one when its stage begins, not before.
+
+## Dependencies point inward
+
+| Layer | May import |
+| --- | --- |
+| `domain` | its own `domain`, and nothing that reads files, a database, the network or the clock |
+| `application` | its own `domain` and `application`, and the `application` of another area |
+| `infrastructure` | its own `domain`, `application` and `infrastructure` |
+| `interfaces` | `interfaces`, and the `application` of any area |
+| `bootstrap.py` | everything |
+
+- Areas talk to each other only through `application`.
+- Use absolute imports: `from second_self.work.domain.models.turn import Turn`.
+- `tests/test_architecture.py` enforces this section. Never loosen it to make code pass.
+
+## Models, DTOs and ports
+
+- **One class per file**, in `models/`, `dto/` and `ports/`. The file is named after the class.
+- **Models** belong to the domain. They carry their own behaviour: a rule about one model is a method on it, not a function somewhere else.
+- **DTOs** are frozen dataclasses of plain values. No domain model leaves the application layer, and no DTO enters the domain.
+- **Ports** are `Protocol` classes. Add one only where something real is swapped, such as SQLite for memory in a test, or one history source for another.
+- Raw outside data (JSON, database rows) becomes a typed model at the edge, in `infrastructure`. It goes no further.
+
+## SOLID, in practice
+
+- **Single responsibility:** a file has one reason to change. If you need "and" to describe it, split it.
+- **Open/closed:** a new history source is a new adapter. The domain does not change for it.
+- **Liskov:** anything that implements a port works wherever the port is expected.
+- **Interface segregation:** small ports. A use case receives only what it uses.
+- **Dependency inversion:** use cases receive ports in their constructor. Only `bootstrap.py` creates the real ones.
+
+## Types
+
+- `mypy` runs in strict mode over `src`, `tests` and `evaluation`, and must pass.
+- Do not write `Any`. Do not use `cast`, or `# type: ignore` without an error code and a reason.
+- Ids have their own types (`TurnId`, `ThreadId`, `SessionId`), so they cannot be mixed up.
+- Prefer frozen dataclasses. A model is mutable only when changing over time is its job.
+
+## Privacy
+
+- Everything stays on this machine. Nothing is sent anywhere.
+- Every text goes through `redaction.py` before it is stored.
+- `data/` is never committed. Tests use invented text, never real history.
+
+## Checks
+
+Run both before every commit:
+
+```bash
+python -m mypy
+python -m unittest
+```
+
+After a change to tracking or heat, also run `python -m evaluation.measure`. If a score moves, say so.
+
+## Writing
+
+- Plain words in names, comments and docs. A comment says why, not what.
+- Mnemosyne learns only from what the developer said and did, never from its own guesses.
