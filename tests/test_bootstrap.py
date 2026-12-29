@@ -34,10 +34,22 @@ class BootstrapTest(unittest.TestCase):
             "type": "user", "uuid": "abc123def", "timestamp": "2026-12-01T10:00:00Z", "cwd": "D:\\app",
             "origin": {"kind": "human"}, "message": {"content": "build the login page"},
         }  # fmt: skip
-        (self.history / "app" / "one.jsonl").write_text(json.dumps(prompt), encoding="utf-8")
+        reply = {
+            "type": "assistant", "uuid": "r1", "timestamp": "2026-12-01T10:01:00Z", "cwd": "D:\\app",
+            "message": {"content": [{"type": "text", "text": "Built it with a session cookie, which is simpler than tokens."}]},
+        }  # fmt: skip
+        (self.history / "app" / "one.jsonl").write_text(f"{json.dumps(prompt)}\n{json.dumps(reply)}", encoding="utf-8")
         self.assertEqual(self.run_command("sync"), "1 new messages\n")
         self.assertIn("You are on: build the login page  [app]", self.run_command("now"))
         self.assertEqual(self.run_command("rename", "abc", "Login"), "")
         self.assertIn("abc123  100%  app: Login  (1 msg)", self.run_command("threads"))
         with self.assertRaisesRegex(SystemExit, "No thread starts with 'zzz'."):
             self.run_command("show", "zzz")
+        self.assertIn("simpler than tokens", self.run_command("context"))
+        self.assertIn("Login [id abc123de]", self.run_command("search", "sesion", "cookie"))
+        call = {"name": "recall_work", "arguments": {"id": "abc"}}
+        asked = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call}).encode()
+        answers = io.BytesIO()
+        with patch("sys.stdin", io.TextIOWrapper(io.BytesIO(asked))), patch("sys.stdout", io.TextIOWrapper(answers)):
+            main(["--source", str(self.history), "mcp"])
+            self.assertIn(b"simpler than tokens", answers.getvalue())

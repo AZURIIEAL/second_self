@@ -58,7 +58,7 @@ class HistoryReaderTest(unittest.TestCase):
             self.write(session, *lines)
         (got,) = self.sync()
         self.assertNotIn("hunter2", got.text + got.reply + got.outcome)
-        self.assertEqual(got.files["d:/app/login.py"], 1.0)
+        self.assertEqual((got.files["d:/app/login.py"], got.changed), (1.0, ("d:/app/login.py",)))
         self.assertEqual((got.commits, got.tests_failing, got.title, got.project), (1, True, "Login fix", "d:/app"))
         self.assertTrue(got.reply.startswith("Tests fail\nFixed"))
         self.assertTrue(got.outcome.startswith("Fixed, because"))

@@ -35,5 +35,5 @@ def latest(detail: ThreadDetail, count: int, asked: int, outcome: int) -> WorkIn
 
 def edited(exchanges: Sequence[Exchange], count: int) -> tuple[str, ...]:
     """The files changed last, each once."""
-    paths = (path for exchange in reversed(exchanges) for path in reversed(exchange.edited))
+    paths = (path for exchange in reversed(exchanges) for path in reversed(exchange.changed))
     return tuple(dict.fromkeys(paths))[:count]

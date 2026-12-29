@@ -14,6 +14,7 @@ def relocate(turns: Iterable[Turn], moves: Mapping[str, str]) -> list[Turn]:
             turn,
             project=_today(turn.project, moves),
             files={_today(path, moves): involvement for path, involvement in turn.files.items()},
+            changed=tuple(_today(path, moves) for path in turn.changed),
         )
         for turn in turns
     ]

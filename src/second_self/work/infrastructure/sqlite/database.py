@@ -24,6 +24,7 @@ _STEPS = (
     """,
     """
     ALTER TABLE turns ADD COLUMN outcome TEXT NOT NULL DEFAULT '';
+    ALTER TABLE turns ADD COLUMN changed TEXT;
     ALTER TABLE turns ADD COLUMN only_memory INTEGER NOT NULL DEFAULT 0;
     CREATE TABLE revisits (thread TEXT NOT NULL, at REAL NOT NULL);
     CREATE TABLE bookmarks (

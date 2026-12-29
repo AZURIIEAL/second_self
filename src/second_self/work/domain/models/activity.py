@@ -30,7 +30,7 @@ class Activity:
         for turn, tick in zip(self.turns, self.ticks):
             if until is not None and tick > until:
                 break
-            if turn.edited:
+            if turn.changed:
                 loose = True
             if turn.saved:
                 loose = False

@@ -42,7 +42,7 @@ def memories_of(detail: ThreadDetail) -> list[Memory]:
             thread=detail.thread.id,
             asked=exchange.asked,
             outcome=exchange.outcome,
-            places=" ".join((project, *map(_folder, exchange.edited))),
+            places=" ".join((project, *map(_folder, exchange.changed))),
         )
         for exchange in detail.exchanges
         if exchange.is_work

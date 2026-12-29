@@ -1,6 +1,6 @@
 import unittest
 
-from second_self.work.infrastructure.claude_code.shell_command import commits, files_named
+from second_self.work.infrastructure.claude_code.shell_command import commits, files_named, files_written
 
 
 class ShellCommandTest(unittest.TestCase):
@@ -31,6 +31,20 @@ class ShellCommandTest(unittest.TestCase):
         ):
             with self.subTest(command):
                 self.assertFalse(commits(command))
+
+    def test_files_written_by_a_command_were_changed(self) -> None:
+        for command, written in (
+            ("cat > src/a.py <<'E'\nopen('b.py')\nx > c.py\nE", {"d:/app/src/a.py"}),
+            ("echo hi >> notes.md && cat other.md", {"d:/app/notes.md"}),
+            ("sed -i 's/a/b/' x.py y.py; cat z.py", {"d:/app/x.py", "d:/app/y.py"}),
+            ("ls | tee -a log.txt", {"d:/app/log.txt"}),
+            ("W=src/work; D=$W/domain\ncat > $D/a.py <<'E'\nE\nsed -i s/a/b/ ${W}/b.py", {"d:/app/src/work/domain/a.py", "d:/app/src/work/b.py"}),
+            ("cat > $UNKNOWN/a.py <<'E'\nE", set()),
+            ("python a.py > /dev/null 2>&1", set()),
+            ("grep -c 'a -> b.py' c.py", set()),
+        ):
+            with self.subTest(command):
+                self.assertEqual(set(files_written(command, "d:/app")), written)
 
     def test_files_are_found_from_the_folder_it_ran_in(self) -> None:
         self.assertEqual(list(files_named("cat ./a.py D:\\Lib\\b.py ../c.py notes.zzz", "d:/app")), ["d:/app/a.py", "d:/lib/b.py"])

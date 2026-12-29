@@ -31,6 +31,7 @@ class TurnBuilder:
         self._text = redact(text)
         self._folder = folder  # where the session was started
         self._files: dict[str, float] = {}
+        self._changed: dict[str, None] = {}  # used as a set that keeps its order
         self._commits = 0
         self._merged = False
         self._tests: set[str] = set()
@@ -59,6 +60,7 @@ class TurnBuilder:
             branch=self._prompt.branch,
             text=self._text,
             files=self._files,
+            changed=tuple(self._changed),
             commits=self._commits,
             merged=self._merged,
             tests_failing=self._tests_failing,
@@ -76,20 +78,28 @@ class TurnBuilder:
         self._tools.add(call.name)
         if call.name in _EDITORS:
             self._touch(normalise_path(call.path), EDITED)
+            self._change(normalise_path(call.path))
         elif call.name == "Read":
             self._touch(normalise_path(call.path), OPENED)
         if call.command is None:
             return
         for path in shell_command.files_named(call.command, folder):
             self._touch(path, MENTIONED)
+        for path in shell_command.files_written(call.command, folder):
+            self._change(path)
         self._commits += shell_command.commits(call.command)
         self._merged |= shell_command.merges(call.command)
         if shell_command.runs_tests(call.command):
             self._tests.add(call.id)
 
     def _touch(self, path: str, involvement: float) -> None:
-        if path and not _NOISE_FOLDERS.intersection(path.split("/")) and "/appdata/local/temp/" not in path:
+        if _is_project_file(path):
             self._files[path] = max(involvement, self._files.get(path, 0.0))
+
+    def _change(self, path: str) -> None:
+        if _is_project_file(path) and not path.startswith("/tmp/"):
+            self._changed.pop(path, None)  # the latest change comes last
+            self._changed[path] = None
 
     def _asked_only_memory(self) -> bool:
         used = self._tools - {_LOADING}
@@ -99,3 +109,7 @@ class TurnBuilder:
         """The first and last thing the agent said, which name the task and its result."""
         ends = self._said[:1] + self._said[-1:] if len(self._said) > 1 else self._said
         return redact("\n".join(part[:700] for part in ends))
+
+
+def _is_project_file(path: str) -> bool:
+    return bool(path) and not _NOISE_FOLDERS.intersection(path.split("/")) and "/appdata/local/temp/" not in path

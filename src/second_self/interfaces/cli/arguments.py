@@ -21,6 +21,7 @@ class Arguments(argparse.Namespace):
     message: str
     into: str
     old: str
+    words: list[str]
     new: str
 
 
@@ -30,6 +31,9 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sync", help="read new history")
     commands.add_parser("now", help="what am I working on?")
+    commands.add_parser("context", help="what an agent is told when it starts")
+    commands.add_parser("search", help="find past work").add_argument("words", nargs="+")
+    commands.add_parser("mcp", help="let agents ask this memory; they start this themselves")
     commands.add_parser("threads", help="list threads").add_argument("--all", action="store_true", help="with archive")
     for name, text in _ON_ONE_THREAD.items():
         commands.add_parser(name, help=text).add_argument("thread")

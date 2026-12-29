@@ -53,6 +53,11 @@ class MemoryUseCasesTest(unittest.TestCase):
         self.assertEqual([work.id for work in self.brief.execute(folder="D:\\App\\src").here], ["t1"])
         self.assertEqual(self.brief.execute(folder="D:\\Elsewhere").here, ())
 
+    def test_work_in_a_folder_of_projects_is_not_work_in_each_project(self) -> None:
+        above = turn(1, "which of my projects is the biggest one by far", session="s0", project="d:", reply="App")
+        self.remember([above, login(2), *(pay(n) for n in range(3, 160))])
+        self.assertEqual([work.id for work in self.brief.execute(folder="D:\\App").here], ["t2"])
+
     def test_old_work_is_found_with_the_reason(self) -> None:
         found = self.search.execute("why did teh cookie expire?")[0]
         self.assertEqual((found.work.id, found.work.layer), ("t1", "archive"))

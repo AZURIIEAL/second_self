@@ -10,6 +10,10 @@ from pathlib import Path
 
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
+from second_self.interfaces.mcp.server import McpServer
+from second_self.interfaces.mcp.tools.current_work import CurrentWorkTool
+from second_self.interfaces.mcp.tools.recall_work import RecallWorkTool
+from second_self.interfaces.mcp.tools.search_memory import SearchMemoryTool
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.memory.application.use_cases.brief_agent import BriefAgent
 from second_self.memory.application.use_cases.recall_work import RecallWork
@@ -81,9 +85,19 @@ def remembering(work: WorkActions) -> MemoryActions:
     )
 
 
+def agent_server(memory: MemoryActions) -> McpServer:
+    return McpServer(
+        [CurrentWorkTool(memory.brief, str(Path.cwd())), SearchMemoryTool(memory.search), RecallWorkTool(memory.recall)]
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     typed = parse_arguments(argv)
     with open_work(typed.source) as work:
-        run(typed, work)
+        memory = remembering(work)
+        if typed.command == "mcp":
+            agent_server(memory).serve(sys.stdin.buffer, sys.stdout.buffer)
+        else:
+            run(typed, work, memory)

@@ -50,8 +50,8 @@ class RepositoriesTest(unittest.TestCase):
                         branch TEXT NOT NULL, text TEXT NOT NULL, files TEXT NOT NULL, commits INTEGER NOT NULL,
                         merged INTEGER NOT NULL, tests_failing INTEGER, reply TEXT NOT NULL, title TEXT NOT NULL
                     );
-                    INSERT INTO turns VALUES ('t1', 's1', 60.0, 'd:/app', '', 'hello', '{}', 0, 0, NULL, 'hi', '');
+                    INSERT INTO turns VALUES ('t1', 's1', 60.0, 'd:/app', '', 'hello', '{"a.py": 1.0, "b.py": 0.2}', 0, 0, NULL, 'hi', '');
                 """)
             for _ in range(2):  # opening it again changes nothing
                 with closing(connect(path)) as db:
-                    self.assertEqual([(t.text, t.outcome) for t in SqliteTurnRepository(db).all()], [("hello", "")])
+                    self.assertEqual([(t.text, t.outcome, t.changed) for t in SqliteTurnRepository(db).all()], [("hello", "", ("a.py",))])

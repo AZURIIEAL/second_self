@@ -35,6 +35,7 @@ def turn(
         branch="main",
         text=text,
         files={path: 1.0 for path in files},
+        changed=tuple(files),
         commits=commits,
         tests_failing=tests_failing,
         reply=reply,

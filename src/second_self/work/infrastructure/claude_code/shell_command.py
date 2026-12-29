@@ -16,6 +16,10 @@ _QUOTED = re.compile(rf"""(?P<shell>{_SHELL}\s-(?:\w*c|Command)\s+)?(?P<text>"(?
 _GIT = r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+"  # with options such as -C <folder>
 _COMMIT = re.compile(_GIT + r"commit\b(?!-)")
 _MERGE = re.compile(_GIT + r"merge\b(?!-)|\bgh\s+pr\s+merge\b")
+_WRITTEN = re.compile(r"(?:(?<![0-9&=-])>>?|\btee\b(?:\s+-a)?)\s*[\"']?([^\s\"'|;&<>()]+)")
+_CHANGED = re.compile(r"\bsed\s+-i\b([^|;&\n]*)")
+_ASSIGNED = re.compile(r"(?:^|[\s;&(])(\w+)=[\"']?([^\s\"';&|()]+)")
+_VARIABLE = re.compile(r"\$\{?(\w+)\}?")
 _TEST = re.compile(
     r"\b(pytest|unittest|vitest|jest|playwright test|(?:npm|pnpm|yarn)\s+(?:run\s+)?test|go\s+test|cargo\s+test|dotnet\s+test)\b"
 )
@@ -36,6 +40,17 @@ def merges(command: str) -> bool:
 
 def runs_tests(command: str) -> bool:
     return bool(_TEST.search(command))
+
+
+def files_written(command: str, folder: str) -> Iterator[str]:
+    """Files that got new contents: cat > a.py, tee a.py, sed -i ... a.py."""
+    ran = _HEREDOC.sub(lambda m: m["start"], command)
+    values: dict[str, str] = dict(_ASSIGNED.findall(ran))
+    targets = " ".join([*_WRITTEN.findall(ran), *_CHANGED.findall(ran)])
+    for _ in range(3):  # a variable can be made from others
+        targets = _VARIABLE.sub(lambda m: values.get(m[1], m[0]), targets)
+    known = [target for target in targets.split() if "$" not in target]  # a wrong path is worse than none
+    return files_named(" ".join(known), folder)
 
 
 def files_named(command: str, folder: str) -> Iterator[str]:

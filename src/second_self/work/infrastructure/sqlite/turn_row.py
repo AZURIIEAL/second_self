@@ -2,6 +2,7 @@ import json
 from typing import NamedTuple, Self
 
 from second_self.work.domain.models.ids import SessionId, TurnId
+from second_self.work.domain.models.involvement import EDITED
 from second_self.work.domain.models.turn import Turn
 
 
@@ -21,6 +22,7 @@ class TurnRow(NamedTuple):
     reply: str
     title: str
     outcome: str
+    changed: str | None  # None: from before this was kept
     only_memory: int
 
     @classmethod
@@ -28,11 +30,13 @@ class TurnRow(NamedTuple):
         return cls(
             turn.id, turn.session, turn.at, turn.project, turn.branch, turn.text, json.dumps(dict(turn.files)),
             turn.commits, turn.merged, turn.tests_failing, turn.reply, turn.title,
-            turn.outcome, turn.only_memory,
+            turn.outcome, json.dumps(turn.changed), turn.only_memory,
         )  # fmt: skip
 
     def to_turn(self) -> Turn:
         files: dict[str, float] = json.loads(self.files)
+        edited = [path for path, involvement in files.items() if involvement >= EDITED]
+        changed: list[str] = json.loads(self.changed) if self.changed is not None else edited
         return Turn(
             id=TurnId(self.id),
             session=SessionId(self.session),
@@ -47,5 +51,6 @@ class TurnRow(NamedTuple):
             reply=self.reply,
             title=self.title,
             outcome=self.outcome,
+            changed=tuple(changed),
             only_memory=bool(self.only_memory),
         )

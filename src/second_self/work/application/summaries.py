@@ -5,7 +5,6 @@ from second_self.work.application.dto.project_summary import ProjectSummary
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.application.dto.thread_summary import ThreadSummary
 from second_self.work.application.work_picture import WorkPicture
-from second_self.work.domain.models.involvement import EDITED
 from second_self.work.domain.models.project import Project
 from second_self.work.domain.models.thread import Thread
 from second_self.work.domain.models.turn import Turn
@@ -40,6 +39,6 @@ def _exchange(turn: Turn) -> Exchange:
         at=turn.at,
         asked=turn.text,
         outcome=turn.outcome or turn.reply,  # history from before outcomes were kept only has the reply
-        edited=tuple(path for path, involvement in turn.files.items() if involvement >= EDITED),
+        changed=turn.changed,
         is_work=turn.is_work,
     )

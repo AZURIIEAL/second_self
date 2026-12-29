@@ -16,7 +16,8 @@ class ListThreads:
         picture = self._pictures.read()
         latest_first = sorted(picture.threads, key=lambda thread: -thread.last_tick)
         if folder is not None:
-            place = normalise_path(folder)
-            latest_first = [thread for thread in latest_first if thread.is_work and is_within(place, thread.project)]
+            around = {t.project for t in latest_first if is_within(normalise_path(folder), t.project)}
+            project = max(around, key=len, default=None)  # a folder of projects is not the project itself
+            latest_first = [thread for thread in latest_first if thread.is_work and thread.project == project]
         threads = [summarise_thread(picture, thread) for thread in latest_first]
         return [thread for thread in threads if with_archive or thread.layer != Layer.ARCHIVE]

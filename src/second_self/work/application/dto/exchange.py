@@ -9,5 +9,5 @@ class Exchange:
     at: float  # seconds since 1970
     asked: str
     outcome: str  # what the agent reported at the end
-    edited: tuple[str, ...]  # files that were changed
+    changed: tuple[str, ...]  # files that got new contents
     is_work: bool  # False for a question about past work, or a message nobody answered yet

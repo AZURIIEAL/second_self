@@ -9,7 +9,7 @@ from second_self.work.infrastructure.claude_code.models.bookmark import Bookmark
 from second_self.work.infrastructure.claude_code.project_finder import ProjectFinder
 from second_self.work.infrastructure.claude_code.session_reader import SessionReader
 
-_VERSION = 2  # raise it when turns are read differently, so that old history is read again
+_VERSION = 4  # raise it when turns are read differently, so that old history is read again
 
 
 class ClaudeCodeHistory(HistorySource):
