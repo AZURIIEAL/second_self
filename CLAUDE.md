@@ -90,7 +90,7 @@ python -m mypy
 python -m unittest
 ```
 
-After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. If a score moves, say so.
+After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude. If a score moves, say so.
 
 When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 

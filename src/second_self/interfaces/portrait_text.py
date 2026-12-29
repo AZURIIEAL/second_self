@@ -18,7 +18,8 @@ def portrait_text(traits: Sequence[KnownTrait]) -> str:
 
 
 def summary_text(traits: Sequence[KnownTrait]) -> str:
-    return "# About the developer\n\n" + "\n".join(f"- {trait.statement}" for trait in traits)
+    known = "\n".join(f"- {trait.statement}" for trait in traits)
+    return f"# How the developer likes to work\n\n{known}\n\nThis says little about their taste. Ask when that decides."
 
 
 def trait_line(trait: KnownTrait) -> str:

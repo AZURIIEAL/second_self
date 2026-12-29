@@ -16,10 +16,11 @@ class AboutDeveloperTool(Tool):
             name="about_developer",
             title="What is known about the developer?",
             about=(
-                "Everything known about how the developer thinks and what they prefer, with their own words as"
-                " evidence, including what was noticed but is not sure yet. current_work already tells you what is"
-                " sure. Use this before a choice that depends on their taste, and before note_about_developer, to see"
-                " whether something is known already."
+                "Everything known about how the developer likes work to be done, with their own words as evidence,"
+                " including what was noticed but is not sure yet. current_work already tells you what is sure. Use this"
+                " to decide how to go about the work, and before note_about_developer, to see whether something is"
+                " known already. It is a poor guide to their taste: when a choice depends on that and nothing here"
+                " speaks directly to it, ask them instead of guessing from this."
             ),
             properties={},
         )

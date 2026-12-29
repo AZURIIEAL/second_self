@@ -66,6 +66,7 @@ second-self reject <id>               # not true, and never learn it again
 ```
 
 - An agent has to quote you exactly. A quote you never typed is refused, so its own guesses cannot become beliefs about you.
+- What you pick when an agent asks you to choose counts as your words too.
 - It counts as known, and is told to new agents, only after you showed it in three different sessions, or when you agree.
 - `reject` deletes the evidence. Only the sentence itself stays, so that it is not learned again.
 
@@ -112,8 +113,19 @@ Search was tested with the titles of 52 past sessions as questions. A title is a
 
 | Question | The right work comes first | Among the first five |
 | --- | --- | --- |
-| As written | 63% | 81% |
-| With half of the longer words misspelled | 63% | 80% |
+| As written | 65% | 83% |
+| With half of the longer words misspelled | 63% | 81% |
+
+### Knowing you
+
+**This does not pass its test yet.** Agents asked 25 real questions in four projects, with a few options each. A fresh Claude had to say what was picked, with and without traits learned from the other projects.
+
+| Test | Right by luck | Knowing nothing | Knowing the traits |
+| --- | --- | --- | --- |
+| First three runs, about 20 traits | 34% | 53% to 58% | 42% to 46% |
+| Fourth run, 12 traits at most | 34% | 51% | 48% |
+
+What it learns is how you like work to be done. Most of the questions were about design taste, and there it did not help. Agents are therefore told to ask you about taste instead of guessing. The runs repeat the same 25 questions, so this is a small sample. Whether the traits help with the way of working has not been measured.
 
 ### Known limits
 
@@ -131,4 +143,7 @@ python -m mypy                  # strict types
 python -m unittest              # tests, including the structure rules
 python -m evaluation.measure    # how well threads match real work
 python -m evaluation.recall     # how well search finds it
+python -m evaluation.choices    # whether knowing you helps to predict your choices
 ```
+
+The last one is the only command that sends anything: your past messages go to Claude, through your own Claude Code. It uses some of your plan's allowance.
