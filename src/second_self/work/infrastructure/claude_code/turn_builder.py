@@ -108,7 +108,7 @@ class TurnBuilder:
     def _gist(self) -> str:
         """The first and last thing the agent said, which name the task and its result."""
         ends = self._said[:1] + self._said[-1:] if len(self._said) > 1 else self._said
-        return redact("\n".join(part[:700] for part in ends))
+        return "\n".join(redact(part)[:700] for part in ends)  # cut last, or half a key could stay
 
 
 def _is_project_file(path: str) -> bool:

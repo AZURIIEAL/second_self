@@ -64,6 +64,14 @@ class HistoryReaderTest(unittest.TestCase):
         self.assertTrue(got.outcome.startswith("Fixed, because"))
         self.assertFalse(got.only_memory)
 
+    def test_a_secret_is_not_kept_in_part_where_a_text_is_cut(self) -> None:
+        key = "ghp_" + "a1B2" * 9
+        said = "x " * 345 + key  # the reply is cut after 700 characters, in the middle of the key
+        pasted = f"<pasted_content>{'y ' * 295}{key}</pasted_content>"
+        self.write("one", prompt("u1", pasted), record("assistant", "a1", [{"type": "text", "text": said}]))
+        (got,) = self.sync()
+        self.assertNotIn("ghp_", got.text + got.reply + got.outcome)
+
     def test_only_news_is_read(self) -> None:
         self.write("one", prompt("u1", "first"))
         self.write("two", prompt("u2", "second"))

@@ -21,6 +21,10 @@ class RedactionTest(unittest.TestCase):
                 self.assertNotIn("hunter2", clean)
                 self.assertNotIn(fake, clean)
 
+    def test_removing_twice_changes_nothing(self) -> None:
+        for text in ("password = hunter2", "postgres://admin:hunter2@localhost/db", "Bearer abcdefghijklmnop"):
+            self.assertEqual(redact(redact(text)), redact(text))
+
     def test_ordinary_text_is_kept(self) -> None:
         for text in ("push it to main", "see D:\\projects\\app\\src\\LoginScreen2.tsx", "commit 5f949de9 broke the login"):
             self.assertEqual(redact(text), text)

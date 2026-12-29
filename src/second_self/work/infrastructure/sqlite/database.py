@@ -37,8 +37,25 @@ _STEPS = (
 def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=30)  # several agents may be connected at once
-    connection.execute("PRAGMA journal_mode = WAL")
-    done: int = connection.execute("PRAGMA user_version").fetchone()[0]
-    for number, step in enumerate(_STEPS[done:], done + 1):
-        connection.executescript(f"BEGIN IMMEDIATE; {step} PRAGMA user_version = {number}; COMMIT;")
+    try:
+        if _steps_done(connection) < len(_STEPS):
+            _upgrade(connection)
+    except BaseException:
+        connection.close()
+        raise
     return connection
+
+
+def _upgrade(connection: sqlite3.Connection) -> None:
+    connection.execute("BEGIN IMMEDIATE")
+    with connection:
+        # Only now that nobody else can upgrade it is it certain which steps are left.
+        for step in _STEPS[_steps_done(connection) :]:
+            for statement in step.split(";"):
+                connection.execute(statement)
+        connection.execute(f"PRAGMA user_version = {len(_STEPS)}")
+
+
+def _steps_done(connection: sqlite3.Connection) -> int:
+    done: int = connection.execute("PRAGMA user_version").fetchone()[0]
+    return done

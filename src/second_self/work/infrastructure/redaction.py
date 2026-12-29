@@ -22,6 +22,7 @@ _ASSIGNED = re.compile(
     r"""(?ix)
     \b([\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]*)
     (["']?\s*(?:=|:|\bis\b)\s*)
+    (?!\[secret\ removed\])
     ("[^"\n]+"|'[^'\n]+'|[^\s,;]+)
     """
 )

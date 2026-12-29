@@ -3,6 +3,7 @@
 import re
 
 from second_self.work.domain.services.paths import normalise_path
+from second_self.work.infrastructure.redaction import redact
 
 _WRAPPERS = re.compile(
     r"<(ide_opened_file|ide_selection|ide_diagnostics|system-reminder|local-command-\w+|command-message)\b[^>]*>.*?</\1>",
@@ -20,7 +21,7 @@ def clean_prompt(raw: str) -> str:
     command = _COMMAND.search(raw)
     args = _COMMAND_ARGS.search(raw)
     text = _WRAPPERS.sub(" ", raw)
-    text = _PASTE.sub(lambda m: " " + m[1][:600] + " ", text)
+    text = _PASTE.sub(lambda m: f" {redact(m[1])[:600]} ", text)  # cut last, or half a key could stay
     if command:
         text = f"/{command[1]} {args[1] if args else ''}"
     text = re.sub(r"[ \t]+", " ", text)

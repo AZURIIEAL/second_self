@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 
@@ -55,3 +56,13 @@ class RepositoriesTest(unittest.TestCase):
             for _ in range(2):  # opening it again changes nothing
                 with closing(connect(path)) as db:
                     self.assertEqual([(t.text, t.outcome, t.changed) for t in SqliteTurnRepository(db).all()], [("hello", "", ("a.py",))])
+
+    def test_several_agents_can_start_at_the_same_moment(self) -> None:
+        def start(path: Path) -> int:
+            with closing(connect(path)) as db:
+                return len(SqliteTurnRepository(db).all())
+
+        with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(8) as agents:
+            for attempt in range(5):
+                path = Path(folder, f"{attempt}.db")
+                self.assertEqual(list(agents.map(start, [path] * 8)), [0] * 8)
