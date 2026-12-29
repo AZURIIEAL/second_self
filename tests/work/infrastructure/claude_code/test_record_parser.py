@@ -18,6 +18,18 @@ class RecordParserTest(unittest.TestCase):
         self.assertFalse(is_prompt(origin={"kind": "human"}, isCompactSummary=True))
         self.assertFalse(is_prompt(origin={"kind": "human"}, message={"content": [{"type": "tool_result"}]}))
 
+    def test_a_message_sent_while_the_agent_was_busy_counts(self) -> None:
+        def sent(who: str) -> dict[str, object]:
+            content = [{"type": "text", "text": "stop, use sqlite"}]
+            return {"type": "queued_command", "prompt": content, "source_uuid": "m1", "origin": {"kind": who}}
+
+        yours = parse_record(json.dumps({"type": "attachment", "uuid": "a1", "attachment": sent("human")}))
+        assert yours is not None
+        self.assertEqual((yours.is_prompt, yours.id, yours.text), (True, "m1", "stop, use sqlite"))
+        for who in ("task-notification", "peer"):
+            other = parse_record(json.dumps({"type": "attachment", "uuid": "a1", "attachment": sent(who)}))
+            self.assertFalse(other is None or other.is_prompt)
+
     def test_unreadable_lines_are_skipped(self) -> None:
         for line in ("not json", "[]", "3", ""):
             self.assertIsNone(parse_record(line))

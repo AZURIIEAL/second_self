@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "second-self": {
+      "command": ".venv/Scripts/second-self.exe",
+      "args": ["mcp"]
+    }
+  }
+}

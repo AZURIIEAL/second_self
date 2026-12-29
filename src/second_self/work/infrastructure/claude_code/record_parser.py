@@ -23,7 +23,7 @@ def parse_record(line: str) -> Record | None:
         return None
     if not isinstance(found, dict):
         return None
-    raw: Raw = found
+    raw = _as_message(found)
     kind = _text(raw.get("type"))
     blocks = tuple(_blocks(raw))
     return Record(
@@ -37,6 +37,16 @@ def parse_record(line: str) -> Record | None:
         is_prompt=kind == "user" and not any(isinstance(b, ToolResult) for b in blocks) and _is_human(raw),
         is_side_task=bool(raw.get("isSidechain")),
     )
+
+
+def _as_message(raw: Raw) -> Raw:
+    """A message sent while the agent was busy is written as an attachment. It is still a message."""
+    sent = _mapping(raw.get("attachment"))
+    if sent.get("type") != "queued_command":
+        return raw
+    message = {"content": sent.get("prompt")}
+    origin = sent.get("origin")  # without one, nobody knows who sent it
+    return {**raw, "type": "user", "uuid": sent.get("source_uuid") or raw.get("uuid"), "origin": origin, "message": message}
 
 
 def _is_human(raw: Raw) -> bool:

@@ -24,13 +24,16 @@ src/second_self/
 │   │   ├── dto/             one DTO per file: what leaves the application
 │   │   └── use_cases/       one action per file
 │   └── infrastructure/      the real versions of the ports
-├── interfaces/              ways in, such as the command line: parsing and printing only
+├── memory/                  stage 2: remember what was done, and tell agents (same layers)
+├── interfaces/              ways in: parsing and printing only
+│   ├── cli/                 for the developer
+│   └── mcp/                 for agents
 └── bootstrap.py             the one place that connects everything
 tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Later stages add areas beside `work/`: `memory/`, `character/` and `direction/`. Create one when its stage begins, not before.
+Later stages add areas beside these: `character/` and `direction/`. Create one when its stage begins, not before.
 
 ## Dependencies point inward
 
@@ -52,6 +55,7 @@ Later stages add areas beside `work/`: `memory/`, `character/` and `direction/`.
 - **Models** belong to the domain. They carry their own behaviour: a rule about one model is a method on it, not a function somewhere else.
 - **DTOs** are frozen dataclasses of plain values. No domain model leaves the application layer, and no DTO enters the domain.
 - **Ports** are `Protocol` classes. Add one only where something real is swapped, such as SQLite for memory in a test, or one history source for another.
+- **The database** changes only by a new step in `sqlite/database.py`. Never edit a step that has been used.
 - Raw outside data (JSON, database rows) becomes a typed model at the edge, in `infrastructure`. It goes no further.
 
 ## SOLID, in practice
@@ -71,7 +75,8 @@ Later stages add areas beside `work/`: `memory/`, `character/` and `direction/`.
 
 ## Privacy
 
-- Everything stays on this machine. Nothing is sent anywhere.
+- Everything stays on this machine, and the product sends nothing anywhere. A connected agent only gets what it asks for.
+- Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - `data/` is never committed. Tests use invented text, never real history.
 
@@ -84,7 +89,9 @@ python -m mypy
 python -m unittest
 ```
 
-After a change to tracking or heat, also run `python -m evaluation.measure`. If a score moves, say so.
+After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. If a score moves, say so.
+
+When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 
 ## Writing
 

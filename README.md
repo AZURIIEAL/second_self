@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stage 1, follow the work.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and estimates how close each one is to your mind. Agents cannot connect to it yet; that is stage 2.
+**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. It does not learn your character yet; that is stage 3.
 
 ## Set it up
 
@@ -14,11 +14,31 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-## Use it
+## Connect an agent
+
+Mnemosyne speaks the Model Context Protocol (MCP). In this folder, Claude Code finds it by itself through [.mcp.json](.mcp.json) and asks you once whether to allow it. To have it in **every** project, add this to `mcpServers` in `~/.claude.json`, with the full path:
+
+```json
+"second-self": { "command": "D:/projects/second_self/.venv/Scripts/second-self.exe", "args": ["mcp"] }
+```
+
+Keep the name `second-self`: that is how Mnemosyne recognises questions about work, which do not count as work.
+
+| An agent can use | To |
+| --- | --- |
+| `current_work` | Know what you are working on: active work in detail, recent work in one line each |
+| `search_memory` | Find any past work by its words, even misspelled |
+| `recall_work` | Read one piece of work from start to end. It is then fresh in mind again |
+
+New history is read before each answer, so there is nothing to keep running.
+
+## Use it yourself
 
 ```bash
 second-self sync            # read new history
 second-self now             # what am I working on?
+second-self context         # what an agent is told when it asks
+second-self search <words>  # find past work
 second-self threads --all   # everything, with ids
 second-self show <thread>   # the messages in one thread
 ```
@@ -40,21 +60,24 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 
 | Folder in `src/second_self/` | What it does |
 | --- | --- |
-| `work/domain/` | The rules: which piece of work a message belongs to, how warm it is, when you drift or juggle |
-| `work/application/` | One file for each thing you can ask, and the plain values it answers with |
-| `work/infrastructure/` | Reads Claude Code history, removes passwords and keys, and keeps the local database |
-| `interfaces/cli/` | The commands |
+| `work/` | Follows the work: which thread a message belongs to, how warm it is, when you drift or juggle. Also reads the history, removes passwords and keys, and keeps the local database |
+| `memory/` | Remembers: decides what an agent is told, and searches the past |
+| `interfaces/` | The ways in: `cli/` for you, `mcp/` for agents |
 | `bootstrap.py` | Connects all of it |
 
 **Threads.** Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing.
 
 **Heat** is the chance that you return within one of your typical working days. It is learned from your past returns and counted in your activity, so there is no fixed number of days. Projects have their own heat, since you return to a project more often than to one exact task.
 
+**Looking back** counts as attention. Work you recall warms up again, and if you keep returning to things that faded, they fade more slowly.
+
 ## Privacy
 
-Everything stays in `data/`, which git ignores. Nothing is sent anywhere. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect does read what it asks for, so that part goes to the company behind that agent, like anything else you show it. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
+
+### Following the work
 
 1.0 is a perfect match with hand-marked answers. "Session" is the simple rule that each session is one task.
 
@@ -65,11 +88,24 @@ Everything stays in `data/`, which git ignores. Nothing is sent anywhere. Redact
 
 The answers were marked by Claude from the messages, not by the developer, so they are a good guess at the truth and not the truth itself.
 
-Known limits:
+### Remembering
+
+Three brand-new Claude Code sessions were asked what is being worked on, about a resume from weeks ago, and why the snake game gives the rewards it does. All three answers were right.
+
+Search was tested with the titles of 52 past sessions as questions. A title is a vague question ("Unclear session goal" is one of them), so this is a hard test.
+
+| Question | The right work comes first | Among the first five |
+| --- | --- | --- |
+| As written | 63% | 81% |
+| With half of the longer words misspelled | 63% | 80% |
+
+### Known limits
 
 - In the final test, the whole gain came from one project. On the other two it only tied with the simple rule.
 - It misses about half of the task switches inside a session, mostly those in short messages.
 - It sometimes splits one piece of work into several threads. `merge` fixes that.
+- Search matches words, not meaning: "sign-in" does not find "login".
+- It gets slower as history grows. A question takes under a second now, and about four seconds with six times as much.
 - Four weeks of history cannot show yet whether counting activity beats counting days. So far they predict returns about equally well.
 
 ## Check it
@@ -77,5 +113,6 @@ Known limits:
 ```bash
 python -m mypy                  # strict types
 python -m unittest              # tests, including the structure rules
-python -m evaluation.measure    # the scores above
+python -m evaluation.measure    # how well threads match real work
+python -m evaluation.recall     # how well search finds it
 ```
