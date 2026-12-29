@@ -17,7 +17,7 @@ class ProjectFinder:
         found = {folder for folder in folders if folder}
         for folder in list(found):
             found |= _projects_inside(Path(folder))
-        self._roots = sorted(found, key=len, reverse=True)  # most specific first
+        self.roots = tuple(sorted(found, key=lambda root: (-len(root), root)))  # most specific first
 
     def project_of(self, folder: str, files: Mapping[str, float]) -> str:
         home = self._root_of(folder) or folder
@@ -32,7 +32,7 @@ class ProjectFinder:
         return home
 
     def _root_of(self, path: str) -> str | None:
-        return next((root for root in self._roots if is_within(path, root)), None)
+        return next((root for root in self.roots if is_within(path, root)), None)
 
 
 def _projects_inside(folder: Path) -> set[str]:

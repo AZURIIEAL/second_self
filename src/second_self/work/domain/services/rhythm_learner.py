@@ -31,13 +31,14 @@ def _typical_day(times: Iterable[float]) -> int:
 def _examples(activities: Sequence[Activity], last: int, day: int, step: int) -> list[Example]:
     """Every past moment is a question with a known answer: did you come back soon?"""
     examples: list[Example] = []
+    attention = [activity.attention for activity in activities]
     for now in range(1, last - day + 1, step):
-        for activity in activities:
-            if activity.ticks[0] > now:
+        for activity, ticks in zip(activities, attention):
+            if ticks[0] > now:
                 continue
-            after = bisect_right(activity.ticks, now)
-            if activity.ticks[after - 1] == now:
+            after = bisect_right(ticks, now)
+            if ticks[after - 1] == now:
                 continue  # it is what you are doing at that moment
-            came_back = after < len(activity.ticks) and activity.ticks[after] <= now + day
+            came_back = after < len(ticks) and ticks[after] <= now + day
             examples.append((signs(activity, now), came_back))
     return examples

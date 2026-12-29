@@ -1,4 +1,5 @@
-from collections.abc import Mapping, Sequence
+from bisect import bisect_right
+from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
 from typing import TypeVar
 
@@ -8,6 +9,7 @@ from second_self.work.domain.models.layer import Layer
 from second_self.work.domain.models.mark import Mark
 from second_self.work.domain.models.movement import Movement
 from second_self.work.domain.models.project import Project
+from second_self.work.domain.models.revisit import Revisit
 from second_self.work.domain.models.rhythm import Rhythm
 from second_self.work.domain.models.thread import Thread
 from second_self.work.domain.models.turn import Turn
@@ -24,7 +26,11 @@ class WorkPicture:
     """How the developer's work looks right now: threads, their heat, and the marks on them."""
 
     def __init__(
-        self, turns: Sequence[Turn], corrections: Mapping[TurnId, ThreadId], marks: Mapping[ThreadId, Mark]
+        self,
+        turns: Sequence[Turn],
+        corrections: Mapping[TurnId, ThreadId],
+        marks: Mapping[ThreadId, Mark],
+        revisits: Iterable[Revisit] = (),
     ) -> None:
         tracker = track(turns, corrections=corrections)
         self.threads = list(tracker.threads.values())
@@ -36,6 +42,11 @@ class WorkPicture:
         self._marks: dict[ThreadId, Mark] = {}
         for thread, mark in sorted(marks.items(), key=lambda item: item[0] in tracker.threads):
             self._marks[tracker.placed.get(TurnId(thread), thread)] = mark
+        for revisit in revisits:
+            looked_at = tracker.threads.get(tracker.placed.get(TurnId(revisit.thread), revisit.thread))
+            tick = bisect_right(self._times, revisit.at)
+            if looked_at and tick >= looked_at.ticks[0]:
+                looked_at.revisits.append(tick)
 
     @cached_property
     def projects(self) -> list[Project]:
@@ -43,7 +54,8 @@ class WorkPicture:
 
     @cached_property
     def movement(self) -> Movement:
-        return detect_movement(self.threads, self._now, self._rhythm)
+        work = [thread for thread in self.threads if thread.is_work]
+        return detect_movement(work or self.threads, self._now, self._rhythm)
 
     def mark_of(self, thread: Thread) -> Mark:
         return self._marks.get(thread.id, Mark())

@@ -4,20 +4,26 @@ from collections.abc import Sequence
 
 from second_self.work.domain.models.ids import ThreadId, TurnId
 from second_self.work.domain.models.mark import Mark
+from second_self.work.domain.models.revisit import Revisit
 from second_self.work.domain.models.turn import Turn
 from second_self.work.domain.ports.correction_repository import CorrectionRepository
 from second_self.work.domain.ports.history_source import HistorySource
 from second_self.work.domain.ports.mark_repository import MarkRepository
 from second_self.work.domain.ports.project_move_repository import ProjectMoveRepository
+from second_self.work.domain.ports.revisit_repository import RevisitRepository
 from second_self.work.domain.ports.turn_repository import TurnRepository
 
 
 class FixedHistory(HistorySource):
     def __init__(self, turns: Sequence[Turn]) -> None:
         self._turns = turns
+        self.confirmed = False
 
     def read(self) -> list[Turn]:
         return list(self._turns)
+
+    def confirm(self) -> None:
+        self.confirmed = True
 
 
 class MemoryTurns(TurnRepository):
@@ -64,3 +70,14 @@ class MemoryMoves(ProjectMoveRepository):
 
     def all(self) -> dict[str, str]:
         return dict(self._moves)
+
+
+class MemoryRevisits(RevisitRepository):
+    def __init__(self) -> None:
+        self._revisits: list[Revisit] = []
+
+    def save(self, revisit: Revisit) -> None:
+        self._revisits.append(revisit)
+
+    def all(self) -> list[Revisit]:
+        return list(self._revisits)

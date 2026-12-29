@@ -25,6 +25,7 @@ def turn(
     reply: str = "",
     commits: int = 0,
     tests_failing: bool | None = None,
+    only_memory: bool = False,
 ) -> Turn:
     return Turn(
         id=TurnId(f"t{n}"),
@@ -37,6 +38,8 @@ def turn(
         commits=commits,
         tests_failing=tests_failing,
         reply=reply,
+        outcome=reply,
+        only_memory=only_memory,
     )
 
 

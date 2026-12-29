@@ -18,15 +18,18 @@ from second_self.work.application.use_cases.move_message import MoveMessage
 from second_self.work.application.use_cases.pin_thread import PinThread
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
+from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.application.work_actions import WorkActions
 from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
+from second_self.work.infrastructure.sqlite.bookmarks import SqliteBookmarks
 from second_self.work.infrastructure.sqlite.correction_repository import SqliteCorrectionRepository
 from second_self.work.infrastructure.sqlite.database import connect
 from second_self.work.infrastructure.sqlite.mark_repository import SqliteMarkRepository
 from second_self.work.infrastructure.sqlite.project_move_repository import SqliteProjectMoveRepository
+from second_self.work.infrastructure.sqlite.revisit_repository import SqliteRevisitRepository
 from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
 
 
@@ -45,9 +48,10 @@ def open_work(history: Path) -> Iterator[WorkActions]:
         corrections = SqliteCorrectionRepository(database)
         marks = SqliteMarkRepository(database)
         moves = SqliteProjectMoveRepository(database)
-        pictures = PictureReader(turns, corrections, marks, moves)
+        revisits = SqliteRevisitRepository(database)
+        pictures = PictureReader(turns, corrections, marks, moves, revisits)
         yield WorkActions(
-            sync=SyncHistory(ClaudeCodeHistory(history), turns),
+            sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
             see_current=SeeCurrentWork(pictures),
             list_threads=ListThreads(pictures),
             show=ShowThread(pictures),
@@ -57,6 +61,7 @@ def open_work(history: Path) -> Iterator[WorkActions]:
             move_message=MoveMessage(pictures, corrections, time.time),
             merge=MergeThreads(pictures, corrections, time.time),
             relocate=RelocateProject(moves),
+            revisit=RevisitThread(pictures, revisits, time.time),
         )
 
 

@@ -9,11 +9,19 @@ from second_self.work.application.use_cases.move_message import MoveMessage
 from second_self.work.application.use_cases.pin_thread import PinThread
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
+from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
-from tests.work.memory import FixedHistory, MemoryCorrections, MemoryMarks, MemoryMoves, MemoryTurns
-from tests.work.samples import login, pay
+from tests.work.memory import (
+    FixedHistory,
+    MemoryCorrections,
+    MemoryMarks,
+    MemoryMoves,
+    MemoryRevisits,
+    MemoryTurns,
+)
+from tests.work.samples import login, pay, turn
 
 
 class UseCasesTest(unittest.TestCase):
@@ -22,15 +30,18 @@ class UseCasesTest(unittest.TestCase):
     def setUp(self) -> None:
         self.turns = MemoryTurns([login(1), login(2), pay(3), pay(4)])
         self.corrections, self.marks, self.moves = MemoryCorrections(), MemoryMarks(), MemoryMoves()
-        self.pictures = PictureReader(self.turns, self.corrections, self.marks, self.moves)
+        self.revisits = MemoryRevisits()
+        self.pictures = PictureReader(self.turns, self.corrections, self.marks, self.moves, self.revisits)
         self.show = ShowThread(self.pictures)
 
     def merge(self, thread: str, into: str) -> None:
         MergeThreads(self.pictures, self.corrections, lambda: 5.0).execute(thread, into)
 
     def test_syncing_twice_adds_nothing_new(self) -> None:
-        sync = SyncHistory(FixedHistory([login(1), login(5)]), self.turns)
+        history = FixedHistory([login(1), login(5)])
+        sync = SyncHistory(history, self.turns)
         self.assertEqual((sync.execute(), sync.execute()), (1, 0))
+        self.assertTrue(history.confirmed)
 
     def test_current_work(self) -> None:
         work = SeeCurrentWork(self.pictures).execute()
@@ -38,8 +49,21 @@ class UseCasesTest(unittest.TestCase):
         self.assertEqual([project.path for project in work.projects], ["d:/app"])
         self.assertEqual(len(work.active) + len(work.recent) + work.archived, 2)
 
+    def test_asking_about_work_is_not_work(self) -> None:
+        question = "so tell me what is it that I was working on the last time that I was here"
+        self.turns.save([turn(5, question, session="s2", reply="Payments", only_memory=True), turn(6, question, session="s3")])
+        self.assertEqual(SeeCurrentWork(self.pictures).execute().current.id, "t3")
+
+    def test_looking_back_makes_old_work_fresh_again(self) -> None:
+        self.turns.save([pay(n) for n in range(5, 60)])
+        before = self.show.execute("t1").thread.warmth
+        RevisitThread(self.pictures, self.revisits, lambda: 59 * 60.0 + 1).execute("t1")
+        after = self.show.execute("t1").thread
+        self.assertGreater(after.warmth, 2 * before)
+        self.assertLess(after.warmth, 1)
+
     def test_nothing_can_be_seen_before_the_first_sync(self) -> None:
-        empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves)
+        empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits)
         with self.assertRaises(NothingRemembered):
             SeeCurrentWork(empty).execute()
 

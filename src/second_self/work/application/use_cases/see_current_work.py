@@ -14,7 +14,8 @@ class SeeCurrentWork:
     def execute(self) -> CurrentWork:
         picture = self._pictures.read()
         move = picture.movement
-        warmest_first = sorted(picture.threads, key=picture.heat_of, reverse=True)
+        work = [thread for thread in picture.threads if thread.is_work] or picture.threads
+        warmest_first = sorted(work, key=picture.heat_of, reverse=True)
         threads = [summarise_thread(picture, thread) for thread in warmest_first]
         projects = [summarise_project(picture, project) for project in picture.projects]
         return CurrentWork(

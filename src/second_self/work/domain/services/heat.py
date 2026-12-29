@@ -26,7 +26,7 @@ def signs(activity: Activity, now: int) -> list[float]:
     In order: always, silence, size, unfinished, returns.
     """
     count = bisect_right(activity.ticks, now)
-    ticks = activity.ticks[:count]
+    ticks = [tick for tick in activity.attention if tick <= now]
     returns = sum(b - a > 1 for a, b in zip(ticks, ticks[1:]))
     unfinished = float(activity.has_loose_ends(now))
     return [1.0, math.log1p(now - ticks[-1]), math.log1p(count), unfinished, math.log1p(returns)]

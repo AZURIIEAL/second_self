@@ -7,23 +7,37 @@ so a better tracker improves the past as well as the future.
 import sqlite3
 from pathlib import Path
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS turns (
-    id TEXT PRIMARY KEY, session TEXT NOT NULL, at REAL NOT NULL, project TEXT NOT NULL, branch TEXT NOT NULL,
-    text TEXT NOT NULL, files TEXT NOT NULL, commits INTEGER NOT NULL, merged INTEGER NOT NULL,
-    tests_failing INTEGER, reply TEXT NOT NULL, title TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS turns_at ON turns(at);
-CREATE TABLE IF NOT EXISTS corrections (turn TEXT PRIMARY KEY, thread TEXT NOT NULL, at REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS moves (old TEXT PRIMARY KEY, new TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS marks (
-    thread TEXT PRIMARY KEY, name TEXT, pinned INTEGER NOT NULL DEFAULT 0, done_at REAL
-);
-"""
+# Each step runs once, in order. Never change a step that was released: add a new one.
+_STEPS = (
+    """
+    CREATE TABLE IF NOT EXISTS turns (
+        id TEXT PRIMARY KEY, session TEXT NOT NULL, at REAL NOT NULL, project TEXT NOT NULL, branch TEXT NOT NULL,
+        text TEXT NOT NULL, files TEXT NOT NULL, commits INTEGER NOT NULL, merged INTEGER NOT NULL,
+        tests_failing INTEGER, reply TEXT NOT NULL, title TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS turns_at ON turns(at);
+    CREATE TABLE IF NOT EXISTS corrections (turn TEXT PRIMARY KEY, thread TEXT NOT NULL, at REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS moves (old TEXT PRIMARY KEY, new TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS marks (
+        thread TEXT PRIMARY KEY, name TEXT, pinned INTEGER NOT NULL DEFAULT 0, done_at REAL
+    );
+    """,
+    """
+    ALTER TABLE turns ADD COLUMN outcome TEXT NOT NULL DEFAULT '';
+    ALTER TABLE turns ADD COLUMN only_memory INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE revisits (thread TEXT NOT NULL, at REAL NOT NULL);
+    CREATE TABLE bookmarks (
+        path TEXT PRIMARY KEY, size INTEGER NOT NULL, modified INTEGER NOT NULL, folder TEXT NOT NULL, reading TEXT NOT NULL
+    );
+    """,
+)
 
 
 def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path)
-    connection.executescript(_SCHEMA)
+    connection = sqlite3.connect(path, timeout=30)  # several agents may be connected at once
+    connection.execute("PRAGMA journal_mode = WAL")
+    done: int = connection.execute("PRAGMA user_version").fetchone()[0]
+    for number, step in enumerate(_STEPS[done:], done + 1):
+        connection.executescript(f"BEGIN IMMEDIATE; {step} PRAGMA user_version = {number}; COMMIT;")
     return connection

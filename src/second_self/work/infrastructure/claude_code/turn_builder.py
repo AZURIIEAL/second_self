@@ -17,6 +17,9 @@ _NOISE_FOLDERS = {
     "node_modules", "site-packages", ".git", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".claude", ".agents",
 }  # fmt: skip
 _EDITORS = {"Edit", "Write", "NotebookEdit"}
+_THIS_MEMORY = "mcp__second-self__"  # how Claude Code names the tools of this memory
+_LOADING = "ToolSearch"  # only makes another tool ready
+_OUTCOME = 6000  # characters
 
 
 class TurnBuilder:
@@ -33,6 +36,7 @@ class TurnBuilder:
         self._tests: set[str] = set()
         self._tests_failing: bool | None = None
         self._said: list[str] = []
+        self._tools: set[str] = set()
         for path in opened_files(prompt.text):
             self._touch(path, MENTIONED)
 
@@ -60,6 +64,8 @@ class TurnBuilder:
             tests_failing=self._tests_failing,
             reply=self._gist(),
             title=redact(title),
+            outcome=redact(self._said[-1])[:_OUTCOME] if self._said else "",
+            only_memory=self._asked_only_memory(),
         )
 
     @property
@@ -67,6 +73,7 @@ class TurnBuilder:
         return datetime.fromisoformat((self._prompt.timestamp or "").replace("Z", "+00:00")).timestamp()
 
     def _follow_call(self, call: ToolCall, folder: str) -> None:
+        self._tools.add(call.name)
         if call.name in _EDITORS:
             self._touch(normalise_path(call.path), EDITED)
         elif call.name == "Read":
@@ -83,6 +90,10 @@ class TurnBuilder:
     def _touch(self, path: str, involvement: float) -> None:
         if path and not _NOISE_FOLDERS.intersection(path.split("/")) and "/appdata/local/temp/" not in path:
             self._files[path] = max(involvement, self._files.get(path, 0.0))
+
+    def _asked_only_memory(self) -> bool:
+        used = self._tools - {_LOADING}
+        return bool(used) and all(name.startswith(_THIS_MEMORY) for name in used)
 
     def _gist(self) -> str:
         """The first and last thing the agent said, which name the task and its result."""

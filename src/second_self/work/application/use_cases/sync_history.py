@@ -11,4 +11,6 @@ class SyncHistory:
 
     def execute(self) -> int:
         """Returns how many messages were new."""
-        return self._turns.save(self._source.read())
+        new = self._turns.save(self._source.read())
+        self._source.confirm()
+        return new
