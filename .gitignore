@@ -1,0 +1,7 @@
+# Memories are private: they never leave this machine through git.
+data/
+
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/

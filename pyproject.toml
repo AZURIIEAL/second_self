@@ -1,0 +1,16 @@
+[project]
+name = "second-self"
+version = "0.1.0"
+description = "A memory of one developer and their work, for any AI agent to plug into"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+second-self = "second_self.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["second_self"]
