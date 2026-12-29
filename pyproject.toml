@@ -5,6 +5,9 @@ description = "A memory of one developer and their work, for any AI agent to plu
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+dev = ["mypy>=2.0"]
+
 [project.scripts]
 second-self = "second_self.cli:main"
 
@@ -12,5 +15,15 @@ second-self = "second_self.cli:main"
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["second_self"]
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+mypy_path = "src"
+files = ["src", "tests", "evaluation"]
+disallow_any_explicit = true
+disallow_any_unimported = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "possibly-undefined", "truthy-bool", "explicit-override"]

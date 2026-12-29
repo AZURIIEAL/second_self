@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS marks (
 
 
 def home() -> Path:
-    return Path(os.environ.get("SECOND_SELF_HOME") or Path(__file__).resolve().parent.parent / "data")
+    return Path(os.environ.get("SECOND_SELF_HOME") or Path(__file__).resolve().parents[2] / "data")
 
 
 class Store:

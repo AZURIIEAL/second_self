@@ -12,7 +12,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from second_self.store import Store, home  # noqa: E402
 from second_self.threads import agreement, as_dict, fit, track  # noqa: E402
