@@ -6,7 +6,7 @@ from pathlib import Path
 from second_self import heat
 from second_self.cli import Mind
 from second_self.history import Turn, clean_prompt, committed, is_prompt, read_turns
-from second_self.redact import MASK, redact
+from second_self.work.infrastructure.redaction import MASK, redact
 from second_self.store import Store
 from second_self.threads import agreement, track
 

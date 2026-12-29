@@ -1,0 +1,26 @@
+import unittest
+
+from second_self.work.infrastructure.redaction import MASK, redact
+
+
+class RedactionTest(unittest.TestCase):
+    def test_secrets_are_removed(self) -> None:
+        fake = "Ab3" * 14
+        for text in (
+            f"use this gsk_{fake}",
+            f"sk-ant-{fake}",
+            f"Authorization: Bearer {fake}",
+            "postgres://admin:hunter2@localhost/db",
+            "password = hunter2",
+            '"api_key": "hunter2"',
+            "-----BEGIN PRIVATE KEY-----\nhunter2\n-----END PRIVATE KEY-----",
+        ):
+            with self.subTest(text[:20]):
+                clean = redact(text)
+                self.assertIn(MASK, clean)
+                self.assertNotIn("hunter2", clean)
+                self.assertNotIn(fake, clean)
+
+    def test_ordinary_text_is_kept(self) -> None:
+        for text in ("push it to main", "see D:\\projects\\app\\src\\LoginScreen2.tsx", "commit 5f949de9 broke the login"):
+            self.assertEqual(redact(text), text)

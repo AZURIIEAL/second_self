@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from .redact import redact
+from second_self.work.infrastructure.redaction import redact
 
 EDITED = 1.0
 OPENED = 0.35
