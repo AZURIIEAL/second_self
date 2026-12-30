@@ -22,6 +22,8 @@ import { svg } from "./dom.js";
  * @property {number} height
  * @property {string | null} pointed the work the pointer is on
  * @property {Box | null} tip where the tip is, so that no name is under it
+ * @property {Set<string>} locked projects nobody else may ask about
+ * @property {string} over the project whose island the pointer is on
  * @property {boolean} moving names wait until everything has arrived
  */
 
@@ -35,7 +37,7 @@ const TITLE = { size: 16, weight: 600 };
 
 /** @param {Scene} scene @param {Map<string, Place>} places @param {Island[]} islands @param {Set<string> | null} found @param {string} project pointed at */
 export function allWork(scene, places, islands, found, project) {
-  const { threads, ties, agents, width, height, pointed, tip, moving } = scene;
+  const { threads, ties, agents, width, height, pointed, tip, moving, locked, over } = scene;
   const near = pointed === null ? null : new Set([pointed, ...ties.of(pointed).map(({ id }) => id)]);
   const faded = (/** @type {string} */ id) => (found ? !found.has(id) : near ? !near.has(id) : project !== "" && threads.get(id)?.project !== project);
   const lines = ties.all.flatMap(({ one, other, strength }) => {
@@ -56,8 +58,8 @@ export function allWork(scene, places, islands, found, project) {
     });
   }
   return [
-    ...islands.map((island) => islandMark(island.ids.flatMap((id) => places.get(id) ?? []), island.project === project)),
-    ...lines, ...dots(scene, places, faded), ...labels.written, ...rings(scene, places), ...islands.map(islandName),
+    ...islands.map((island) => islandMark(island.project, island.ids.flatMap((id) => places.get(id) ?? []), island.project === project)),
+    ...lines, ...dots(scene, places, faded), ...labels.written, ...rings(scene, places), ...islands.map((island) => islandName(island, locked.has(island.project), over === island.project)),
   ];
 }
 

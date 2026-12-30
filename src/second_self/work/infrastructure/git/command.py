@@ -22,7 +22,7 @@ def ask_git(folder: Path, *question: str) -> str | None:
             encoding="utf-8",
             errors="replace",
             timeout=_LONGEST,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"},  # nothing is to be fetched
             creationflags=window,
         )
     except (OSError, subprocess.TimeoutExpired):

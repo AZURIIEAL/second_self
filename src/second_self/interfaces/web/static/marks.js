@@ -13,6 +13,10 @@ import { fileAddress, fileName } from "./ties.js";
 
 const WAVE = 2400; // milliseconds in which the wave of a working agent runs out
 export const HEADING = { size: 13.5, weight: 600 }; // the name of a project
+const LOCK = { gap: 5, scale: 0.72, room: 22 }; // beside that name
+const BODY = "M6 11h12v9H6Z";
+const OPEN = "M8.5 11V7.4a3.5 3.5 0 0 1 6.7-1.4";
+const SHUT = "M8.5 11V8a3.5 3.5 0 0 1 7 0v3";
 const PLATE = { size: 11.5, weight: 400 };
 const BIG_PLATE = { size: 15, weight: 600 };
 
@@ -39,20 +43,25 @@ export function tieMark(a, b, strength, { near, faded, across }) {
   return svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: classes("tie", near && "near", faded && "faded", across && "across"), "stroke-width": (near ? 1.3 : 0.9) + Math.min(1.5, strength * 0.16) });
 }
 
-/** @param {Place[]} places @param {boolean} pointed */
-export function islandMark(places, pointed) {
-  return svg("path", { class: classes("island", pointed && "shown"), "stroke-width": 2 * SHORE, d: `M${shore(places).map(({ x, y }) => `${x} ${y}`).join("L")}Z` });
+/** @param {string} project @param {Place[]} places @param {boolean} pointed */
+export function islandMark(project, places, pointed) {
+  return svg("path", { "data-island": project, class: classes("island", pointed && "shown"), "stroke-width": 2 * SHORE, d: `M${shore(places).map(({ x, y }) => `${x} ${y}`).join("L")}Z` });
 }
 
-/** Links in the picture are for the pointer: the lists beside it have them for the keyboard. @param {Island} island */
-export function islandName({ project, x, y }) {
-  return svg("a", { href: `#/memories?project=${encodeURIComponent(project)}`, tabindex: -1, class: "project", "data-project": project }, svg("text", { x, y, "text-anchor": "middle", "font-size": HEADING.size }, projectName(project)));
+/** Links in the picture are for the pointer: the lists beside it have them for the keyboard, and Team has the locks. @param {Island} island @param {boolean} locked @param {boolean} near is the pointer on this island? */
+export function islandName({ project, x, y }, locked, near) {
+  const left = x + widthOf(projectName(project), HEADING.size, HEADING.weight) / 2 + LOCK.gap;
+  return svg("g", { "data-island": project },
+    svg("a", { href: `#/memories?project=${encodeURIComponent(project)}`, tabindex: -1, class: "project", "data-project": project }, svg("text", { x, y, "text-anchor": "middle", "font-size": HEADING.size }, projectName(project))),
+    svg("g", { class: classes("lock", locked && "shut", near && "near"), "data-lock": project, transform: `translate(${left} ${y})` },
+      svg("rect", { x: -4, y: -17, width: 25, height: 25, rx: 6 }),
+      svg("g", { transform: `translate(${-5 * LOCK.scale} -14) scale(${LOCK.scale})` }, svg("path", { class: "body", d: BODY }), svg("path", { d: locked ? SHUT : OPEN }))));
 }
 
 /** @param {Island} island @returns {Box} */
 export function islandNameBox({ project, x, y }) {
   const w = widthOf(projectName(project), HEADING.size, HEADING.weight) + 8;
-  return { x: x - w / 2, y: y - 18, w, h: 25 };
+  return { x: x - w / 2, y: y - 18, w: w + LOCK.room, h: 25 };
 }
 
 /** A file on a tie. Pressing it shows everything that used it. @param {WorkTie} tie */

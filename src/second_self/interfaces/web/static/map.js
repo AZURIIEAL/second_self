@@ -1,10 +1,12 @@
 /** The map of everything you worked on. You can point at work, stand in front of it, and walk on from there. */
 
-import { counted, day, el, projectName, svg } from "./dom.js";
+import { counted, day, el, icon, projectName, svg } from "./dom.js";
 import { keepAnchors, readAnchors } from "./anchors.js";
 import { aroundFile, aroundWork } from "./around.js";
 import { layOut } from "./islands.js";
+import { lockWords, setLock } from "./locks.js";
 import { allWork, aroundOneFile, aroundOneWork } from "./pictures.js";
+import { isAtWork } from "./questions.js";
 import { Ties } from "./ties.js";
 
 /** @typedef {import("./types").State} State */
@@ -19,7 +21,13 @@ const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const LEGEND = /** @type {const} */ ([["active", "Active"], ["recent", "Recent"], ["archive", "Archive"], ["here", "An agent at work"], ["here idle", "An agent, your turn"]]);
 
 export class MemoryMap {
-  constructor() {
+  /** @param {() => Promise<void>} readTeam reads again what is locked */
+  constructor(readTeam) {
+    this.readTeam = readTeam;
+    /** @type {Set<string>} */
+    this.locked = new Set();
+    this.over = ""; // the project whose island the pointer is on
+    this.lock = ""; // the project whose lock the pointer is on
     /** @type {Map<string, ThreadSummary>} */
     this.threads = new Map();
     this.ties = new Ties({ ties: [], files: [] });
@@ -41,18 +49,21 @@ export class MemoryMap {
     /** @type {{ key: string, made: ReturnType<typeof layOut> } | null} */
     this.islands = null;
     this.picture = svg("svg", {
-      role: "img", class: "picture", "aria-label": "Map of your work. Everything on it can also be reached with the search and the lists beside it.",
-      pointermove: (event) => this.point(/** @type {PointerEvent} */ (event)), pointerleave: () => this.show(null),
+      role: "img", class: "picture", "aria-label": "Map of your work. Everything on it can also be reached with the search and the lists beside it, and the locks are under Team too.",
+      pointermove: (event) => this.point(/** @type {PointerEvent} */ (event)), pointerleave: () => this.away(),
       click: (event) => this.press(/** @type {PointerEvent} */ (event)),
     });
     this.tip = el("div", { class: "tip", hidden: true });
     this.stage = el("div", { class: "stage" }, this.picture, this.tip);
-    this.legend = el("div", { class: "legend" }, ...LEGEND.map(([dot, name]) => el("span", {}, el("i", { class: `dot ${dot}` }), name)));
+    this.legend = el("div", { class: "legend" }, ...LEGEND.map(([dot, name]) => el("span", {}, el("i", { class: `dot ${dot}` }), name)), el("span", {}, icon("lock"), "Locked, only for you"));
     new ResizeObserver(() => this.walk(true)).observe(this.stage);
   }
 
   /** @param {State} state */
-  update({ work, tied, agents }) {
+  update({ work, tied, agents: own, team }) {
+    // Your agent that answers somebody else is on the map too, at the work it was given.
+    const agents = [...own, ...team.busy.filter(isAtWork).map(({ thread }) => ({ thread, working: true }))];
+    this.locked = new Set(team.projects.filter(({ locked }) => locked).map(({ path }) => path));
     this.threads = new Map(work.threads.map((thread) => [thread.id, thread]));
     if (this.ties.all !== tied.ties) this.ties = new Ties(tied);
     this.agents = new Map();
@@ -129,7 +140,7 @@ export class MemoryMap {
     const { width, height } = this.size;
     if (!width) return;
     const { id, file } = this.standing;
-    const scene = { threads: this.threads, ties: this.ties, agents: this.agents, width, height, pointed: this.pointed, tip: this.tipBox, moving: this.moving };
+    const scene = { threads: this.threads, ties: this.ties, agents: this.agents, width, height, pointed: this.pointed, tip: this.tipBox, moving: this.moving, locked: this.locked, over: this.over };
     const around = this.surroundings;
     this.picture.setAttribute("viewBox", `0 0 ${width} ${height}`);
     // While it walks, each dot knows how far it is, and the surroundings know what it is.
@@ -140,13 +151,44 @@ export class MemoryMap {
 
   /** @param {PointerEvent} event */
   point(event) {
-    const project = event.target instanceof Element ? event.target.closest("[data-project]")?.getAttribute("data-project") ?? "" : "";
-    if (project !== this.project) (this.project = project), this.draw();
-    this.show(this.onLink(event) ? null : this.nearest(event));
+    const nearest = this.onLink(event) ? null : this.nearest(event);
+    const project = under(event, "data-project");
+    const over = under(event, "data-island") || (this.threads.get(nearest ?? "")?.project ?? "");
+    if (project !== this.project || over !== this.over) ([this.project, this.over] = [project, over]), this.draw();
+    const lock = under(event, "data-lock");
+    this.show(nearest);
+    if (lock !== this.lock) (this.lock = lock), this.explain();
+  }
+
+  away() {
+    [this.over, this.project, this.lock] = ["", "", ""];
+    this.show(null);
+    this.explain();
+  }
+
+  /** Say what the lock means that the pointer is on. */
+  explain() {
+    const lock = this.lock && this.picture.querySelector(`[data-lock="${CSS.escape(this.lock)}"]`);
+    if (lock) {
+      const locked = this.locked.has(this.lock);
+      this.tip.replaceChildren(el("strong", {}, locked ? "Only you" : "Open to your group"), el("span", {}, lockWords(this.lock, locked)));
+      this.tip.hidden = false;
+      const [frame, at] = [this.stage.getBoundingClientRect(), lock.getBoundingClientRect()];
+      this.tipBox = this.putTip(at.x + at.width / 2 - frame.x, at.y - frame.y, at.height, false);
+    } else if (this.pointed === null) [this.tip.hidden, this.tipBox] = [true, null];
+    this.draw();
+  }
+
+  /** @param {string} project */
+  async turnLock(project) {
+    await setLock(project, !this.locked.has(project), this.readTeam);
+    if (this.lock === project) this.explain();
   }
 
   /** @param {PointerEvent} event */
   press(event) {
+    const lock = under(event, "data-lock");
+    if (lock) return void this.turnLock(lock);
     if (this.onLink(event)) return;
     const id = this.nearest(event);
     if (id !== null && id !== this.standing.id) location.hash = `#/now/${id}`;
@@ -154,7 +196,7 @@ export class MemoryMap {
 
   /** @param {PointerEvent} event */
   onLink(event) {
-    return event.target instanceof Element && event.target.closest("a") !== null;
+    return event.target instanceof Element && event.target.closest("a, .lock") !== null;
   }
 
   /** @param {PointerEvent} event @returns {string | null} the nearest work, if any is near */
@@ -189,12 +231,24 @@ export class MemoryMap {
       el("strong", {}, thread.name),
       el("span", {}, `${projectName(thread.project)}, ${counted(thread.messages, "message")}, ${thread.quiet_for ? day(thread.last_at) : "now"}`),
       el("span", {}, others ? `Shares files with ${counted(others, "other")}` : "Shares no files with other work"));
-    const [w, h, away] = [this.tip.offsetWidth, this.tip.offsetHeight, place.r + 12];
-    const { width, height } = this.size;
+    const [h, away] = [this.tip.offsetHeight, place.r + 12];
     const above = this.ties.of(thread.id).filter(({ id }) => (this.places.get(id)?.y ?? place.y) < place.y).length;
-    const below = place.y - away - h < 0 || (above > others / 2 && place.y + away + h < height + UNDER);
-    const box = { x: Math.max(0, Math.min(place.x - w / 2, width - w)), y: below ? place.y + away : place.y - away - h, w, h };
+    return this.putTip(place.x, place.y - away, 2 * away, above > others / 2 && place.y + away + h < this.size.height + UNDER);
+  }
+
+  /** Above something, or below it if there is no room or that is better. @param {number} x its middle @param {number} top @param {number} high @param {boolean} below */
+  putTip(x, top, high, below) {
+    const [w, h] = [this.tip.offsetWidth, this.tip.offsetHeight];
+    const box = { x: Math.max(0, Math.min(x - w / 2, this.size.width - w)), y: below || top - h < 0 ? top + high : top - h, w, h };
     this.tip.style.translate = `${box.x}px ${box.y}px`;
     return box;
   }
+}
+
+/**
+ * What the pointer is on. The map may have been drawn again since the button went down, so what counts is what is
+ * there now. @param {PointerEvent} event @param {"data-project" | "data-island" | "data-lock"} name
+ */
+function under(event, name) {
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest(`[${name}]`)?.getAttribute(name) ?? "";
 }

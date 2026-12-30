@@ -21,6 +21,8 @@ from second_self.interfaces.web.chat_api import ChatApi
 from second_self.interfaces.web.given import Given
 from second_self.interfaces.web.guard import HEADERS, KEY, is_allowed
 from second_self.interfaces.web.key import fits
+from second_self.interfaces.web.team_api import TeamApi
+from second_self.team.application.errors import TeamError
 from second_self.work.application.errors import WorkError
 
 _ADDRESS: Final = "127.0.0.1"
@@ -42,10 +44,12 @@ class WebServer(ThreadingHTTPServer):
     # On Windows this would let two programs answer at the same address.
     allow_reuse_address = sys.platform != "win32"
 
-    def __init__(self, api: Api, chats: ChatApi, port: int, key: str) -> None:
+    def __init__(self, api: Api, chats: ChatApi, team: TeamApi, port: int, key: str) -> None:
         super().__init__((_ADDRESS, port), _Visit)
         self.api = api
-        self.chats = chats
+        # These see to it themselves that nobody gets in the way of anybody.
+        self.free_questions: _Actions = {**chats.questions, **team.questions}
+        self.free_changes: _Actions = {**chats.changes, **team.changes}
         self.key = key
         self.one_at_a_time = Lock()  # a browser asks for several things at once, but there is one memory
 
@@ -74,8 +78,8 @@ class _Visit(BaseHTTPRequestHandler):
         if not is_allowed("GET", dict(self.headers), self.server.server_port):
             self._send_json(HTTPStatus.FORBIDDEN, {"error": "Open this page on the computer it runs on."})
         elif asked.path.startswith("/api/"):
-            api, chats = self.server.api, self.server.chats
-            self._answer(api.questions, chats.questions, asked.path, dict(parse_qsl(asked.query)))
+            of_memory, free = self.server.api.questions, self.server.free_questions
+            self._answer(of_memory, free, asked.path, dict(parse_qsl(asked.query)))
         else:
             self._send_file(asked.path.lstrip("/") or "index.html")
 
@@ -90,27 +94,27 @@ class _Visit(BaseHTTPRequestHandler):
         except ValueError:
             given = None
         if isinstance(given, dict):
-            self._answer(self.server.api.changes, self.server.chats.changes, self.path, given)
+            self._answer(self.server.api.changes, self.server.free_changes, self.path, given)
         else:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "That could not be read."})
 
     def log_message(self, format: str, *args: object) -> None:
         """Say nothing: a line for every request would only bury real problems."""
 
-    def _answer(self, of_memory: _Actions, of_chats: _Actions, path: str, given: Given) -> None:
+    def _answer(self, of_memory: _Actions, free: _Actions, path: str, given: Given) -> None:
         if not fits(self.headers.get(KEY, ""), self.server.key):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Open this page with: second-self ui"})
             return
         name = path.removeprefix("/api/")
-        action = of_chats.get(name) or of_memory.get(name)
+        action = free.get(name) or of_memory.get(name)
         if action is None:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "There is nothing here."})
             return
-        turn: AbstractContextManager[object] = nullcontext() if name in of_chats else self.server.one_at_a_time
+        turn: AbstractContextManager[object] = nullcontext() if name in free else self.server.one_at_a_time
         try:
             with turn:
                 found = action(given)
-        except (WrongValue, WorkError, CharacterError, ConversationError) as error:
+        except (WrongValue, WorkError, CharacterError, ConversationError, TeamError) as error:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
         except Exception as error:  # one bad answer must not take the page down
             traceback.print_exc(file=sys.stderr)

@@ -27,6 +27,7 @@ class Arguments(argparse.Namespace):
     new: str
     port: int
     quietly: bool
+    team_port: int
 
 
 def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
@@ -48,6 +49,7 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
     page = commands.add_parser("ui", help="see your memory and your agents in the browser")
     page.add_argument("--port", type=int, default=4747)
     page.add_argument("--no-browser", dest="quietly", action="store_true", help="do not open the browser")
+    page.add_argument("--team-port", type=int, default=4748, help="where a group you start or join finds this computer")
     commands.add_parser("mcp", help="let agents ask this memory; they start this themselves")
     commands.add_parser("threads", help="list threads").add_argument("--all", action="store_true", help="with archive")
     for name, text in _ON_ONE_THREAD.items():

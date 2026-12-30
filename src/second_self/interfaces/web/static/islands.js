@@ -19,6 +19,7 @@ import { projectName } from "./dom.js";
 export const SHORE = 17; // from the outermost dot to the edge of its island
 const NAME = 21; // the height of the name above it
 const LETTER = 7.6; // about how wide a letter of that name is
+const BESIDE = 27; // the lock beside that name, and as much on the other side
 const TURNS = 420;
 const LARGEST = 1.9; // how far the dots of an island are moved apart, if there is room: that is room for names
 const SMALLEST = 0.4;
@@ -129,7 +130,7 @@ function move(a, b, x, y, push) {
 
 /** The room an island takes, with its name. @param {Shape} one @param {number} apart */
 function outline({ project, width, height }, apart) {
-  return { w: Math.max(width * apart + 2 * SHORE, projectName(project).length * LETTER + 14), h: height * apart + 2 * SHORE + NAME };
+  return { w: Math.max(width * apart + 2 * SHORE, projectName(project).length * LETTER + 2 * BESIDE), h: height * apart + 2 * SHORE + NAME };
 }
 
 /**

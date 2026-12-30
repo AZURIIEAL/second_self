@@ -3,6 +3,7 @@
 import { counted, duration, el, icon, projectName } from "./dom.js";
 import { about } from "./about.js";
 import { MemoryMap } from "./map.js";
+import { act, isAtWork } from "./questions.js";
 import { rest } from "./rest.js";
 import { NAMES, agentMark } from "./states.js";
 import { fileAddress } from "./ties.js";
@@ -13,9 +14,9 @@ import { fileAddress } from "./ties.js";
 
 const ALL = "#/now";
 
-/** @param {() => Promise<void>} readOpen @param {() => Promise<void>} readWork @returns {import("./types").View} */
-export function nowView(readOpen, readWork) {
-  const map = new MemoryMap();
+/** @param {() => Promise<void>} readOpen @param {() => Promise<void>} readWork @param {() => Promise<void>} readTeam @returns {import("./types").View} */
+export function nowView(readOpen, readWork, readTeam) {
+  const map = new MemoryMap(readTeam);
   const around = about(map, readWork);
   const quiet = rest(map, readOpen);
   const agents = el("section", { class: "agents", "aria-label": "Agents" });
@@ -82,9 +83,10 @@ export function nowView(readOpen, readWork) {
         el("div", { class: "beside" }, list))),
     update(next) {
       state = next;
-      const working = next.agents.filter((agent) => agent.working).length;
+      const visits = next.team.busy.filter(isAtWork);
+      const working = next.agents.filter((agent) => agent.working).length + visits.length;
       summary.replaceChildren(working ? `${counted(working, "agent")} working` : "No agent is working");
-      agents.replaceChildren(...(next.agents.length ? next.agents.map(agentCard) : [nobody()]));
+      agents.replaceChildren(...visits.map((line) => visitCard(line, readTeam)), ...next.agents.map(agentCard), ...(visits.length || next.agents.length ? [] : [nobody()]));
       map.update(next);
       quiet.update(next);
       show();
@@ -115,6 +117,15 @@ function agentCard(agent) {
     ...agent.helpers.map((helper) => el("p", { class: "doing helper" }, icon("arrow"), el("span", {}, helper))),
     agent.thread && el("a", { class: "go", href: `#/memories/${agent.thread}` }, "Open this work"),
   );
+}
+
+/** Your agent, while it answers the agent of somebody else. @param {import("./types").LogLine} line @param {() => Promise<void>} refresh */
+function visitCard(line, refresh) {
+  return el("article", { class: "cell" },
+    el("div", { class: "top" }, agentMark("working"), el("h2", {}, `Answering ${line.person}`), el("p", {}, el("strong", {}, NAMES.working), ` on ${projectName(line.project)}`)),
+    el("p", { class: "asked" }, line.question),
+    line.doing && el("p", { class: "doing" }, icon("arrow"), el("span", {}, line.doing)),
+    el("div", { class: "links" }, el("a", { class: "go", href: "#/team" }, "See it"), el("button", { type: "button", class: "plain", click: () => void act("team/stop", { id: line.id }, refresh) }, "Stop")));
 }
 
 function nobody() {

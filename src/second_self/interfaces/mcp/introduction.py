@@ -14,13 +14,17 @@ from typing import Final
 from second_self.character.application.dto.known_trait import KnownTrait
 from second_self.character.application.use_cases.know_developer import KnowDeveloper
 from second_self.interfaces.open_text import open_line
+from second_self.interfaces.team_text import introduction_line
 from second_self.memory.application.dto.glance import Glance
 from second_self.memory.application.dto.work_in_brief import WorkInBrief
 from second_self.memory.application.use_cases.glance_at_work import GlanceAtWork
+from second_self.team.application.dto.colleagues_view import ColleaguesView
+from second_self.team.application.use_cases.see_colleagues import SeeColleagues
 from second_self.work.application.errors import WorkError
 
 _LONGEST: Final = 2000  # letters: agents may cut off what is longer
 _WORK_NEEDS: Final = 420  # of those, kept free for the current work however much is known about the developer
+_OTHERS_NEED: Final = 420  # at most, for who else can be asked
 _ABOUT: Final = (
     "This is Mnemosyne, the memory of the developer you are working with: what they worked on in every project and"
     " session, so they do not have to explain it again. current_work tells more than this, search_memory finds anything"
@@ -40,14 +44,15 @@ _OPEN: Final = 2  # told at once; current_work tells the others
 
 
 class Introduction:
-    def __init__(self, know: KnowDeveloper, glance: GlanceAtWork, folder: str) -> None:
+    def __init__(self, know: KnowDeveloper, glance: GlanceAtWork, colleagues: SeeColleagues, folder: str) -> None:
         """`folder` is where the agent was started."""
         self._know = know
         self._glance = glance
+        self._colleagues = colleagues
         self._folder = folder
 
     def text(self) -> str:
-        return introduction(self._know.execute(), self._work())
+        return introduction(self._know.execute(), self._work(), self._colleagues.glance())
 
     def _work(self) -> Glance | None:
         try:
@@ -59,10 +64,11 @@ class Introduction:
             return None
 
 
-def introduction(known: Sequence[KnownTrait], work: Glance | None) -> str:
+def introduction(known: Sequence[KnownTrait], work: Glance | None, others: ColleaguesView | None = None) -> str:
     """`known` has the surest first, so that those are told when there is no room for all."""
     likes = [" ".join(trait.statement.split()) for trait in known]
-    text = _ABOUT + _with_lines(_LIKES, likes, _LONGEST - len(_ABOUT) - (_WORK_NEEDS if work else 0))
+    about = _ABOUT + (_short_line(introduction_line(others), _OTHERS_NEED) if others else "")
+    text = about + _with_lines(_LIKES, likes, _LONGEST - len(about) - (_WORK_NEEDS if work else 0))
     return text + (_with_lines(_WORK, _work_lines(work), _LONGEST - len(text)) if work else "")
 
 
@@ -73,6 +79,10 @@ def _with_lines(heading: str, lines: Sequence[str], room: int) -> str:
         if len(text) + len(line) + 3 <= room:
             text += f"\n- {line}"
     return text if text != heading else ""
+
+
+def _short_line(line: str, room: int) -> str:
+    return line if len(line) <= room else line[: room - 1].rstrip() + "…"
 
 
 def _work_lines(work: Glance) -> list[str]:

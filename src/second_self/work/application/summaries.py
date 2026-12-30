@@ -33,10 +33,10 @@ def summarise_project(picture: WorkPicture, project: Project) -> ProjectSummary:
 
 
 def detail_thread(picture: WorkPicture, thread: Thread) -> ThreadDetail:
-    return ThreadDetail(summarise_thread(picture, thread), tuple(map(_exchange, thread.turns)))
+    return ThreadDetail(summarise_thread(picture, thread), tuple(map(exchange_of, thread.turns)))
 
 
-def _exchange(turn: Turn) -> Exchange:
+def exchange_of(turn: Turn) -> Exchange:
     return Exchange(
         id=turn.id,
         session=turn.session,

@@ -129,6 +129,67 @@ export interface KnownTrait {
   evidence: { at: number; quote: string }[];
 }
 
+/** Somebody in the group. */
+export interface Person {
+  id: string;
+  name: string;
+  computer: string;
+  online: boolean;
+  seen_at: number;
+  let_in: boolean;
+  invited_by: string;
+  projects: string[];
+  rule: "itself" | "ask" | "off";
+  asked: number;
+}
+
+/** A question between two agents, or something else that happened. */
+export interface LogLine {
+  id: string;
+  at: number;
+  kind: string;
+  direction: "in" | "out" | "";
+  person: string;
+  project: string;
+  branch: string;
+  question: string;
+  state: "working" | "answered" | "unsure" | "prepared" | "waiting" | "refused" | "stopped" | "failed" | "";
+  doing: string;
+  looked: string[];
+  answer: string;
+  why: string;
+  seconds: number;
+  tokens: number;
+  held: number;
+  thread: string | null;
+  by_hand: boolean;
+  correction: string;
+  detail: string;
+}
+
+export interface LogPage {
+  lines: LogLine[];
+  more: boolean;
+}
+
+/** A project that others could ask about, unless it is locked. */
+export interface SharedProject {
+  path: string;
+  name: string;
+  locked: boolean;
+}
+
+export interface Team {
+  group: { name: string; me: string; port: number; rule: Person["rule"]; a_day: number; longest: number } | null;
+  people: Person[];
+  invitation: { code: string; until: number; address: string } | null;
+  projects: SharedProject[];
+  busy: LogLine[];
+  waiting: number;
+  suggested_name: string;
+  problem: string;
+}
+
 export interface Work {
   current: string | null;
   threads: ThreadSummary[];
@@ -161,6 +222,7 @@ export interface State {
   agents: AgentAtWork[];
   chats: ChatSummary[];
   open: { ends: OpenEnd[]; own_commits: OwnCommit[] };
+  team: Team;
 }
 
 /** One page of the app. `update` runs whenever something changed. */

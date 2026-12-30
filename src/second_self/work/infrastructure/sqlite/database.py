@@ -44,6 +44,34 @@ _STEPS = (
     CREATE TABLE save_points (project TEXT NOT NULL, at REAL NOT NULL);
     CREATE TABLE settled (message TEXT PRIMARY KEY);
     """,
+    """
+    CREATE TABLE locks (project TEXT PRIMARY KEY, at REAL NOT NULL);
+    CREATE TABLE questions (
+        id TEXT PRIMARY KEY, at REAL NOT NULL, direction TEXT NOT NULL, member TEXT NOT NULL, person TEXT NOT NULL,
+        project TEXT NOT NULL, text TEXT NOT NULL, branch TEXT NOT NULL, theirs TEXT NOT NULL, state TEXT NOT NULL,
+        doing TEXT NOT NULL, looked TEXT NOT NULL, answer TEXT NOT NULL, why TEXT NOT NULL, seconds REAL NOT NULL,
+        tokens INTEGER NOT NULL, held INTEGER NOT NULL, thread TEXT, by_hand INTEGER NOT NULL, correction TEXT NOT NULL,
+        news INTEGER NOT NULL
+    );
+    CREATE INDEX questions_at ON questions(at);
+    CREATE TABLE happenings (
+        number INTEGER PRIMARY KEY, at REAL NOT NULL, kind TEXT NOT NULL, person TEXT NOT NULL, project TEXT NOT NULL,
+        detail TEXT NOT NULL
+    );
+    """,
+    """
+    CREATE TABLE team (
+        name TEXT NOT NULL, me TEXT NOT NULL, port INTEGER NOT NULL, rule TEXT NOT NULL, a_day INTEGER NOT NULL,
+        longest INTEGER NOT NULL
+    );
+    CREATE TABLE members (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, computer TEXT NOT NULL, address TEXT NOT NULL, port INTEGER NOT NULL,
+        key BLOB NOT NULL, joined_at REAL NOT NULL, seen_at REAL NOT NULL, let_in INTEGER NOT NULL,
+        invited_by TEXT NOT NULL, projects TEXT NOT NULL, rule TEXT NOT NULL
+    );
+    CREATE TABLE invitation (address TEXT NOT NULL, port INTEGER NOT NULL, secret BLOB NOT NULL, until REAL NOT NULL);
+    CREATE TABLE letters (id TEXT PRIMARY KEY, member TEXT NOT NULL, question TEXT, content TEXT NOT NULL);
+    """,
 )
 
 

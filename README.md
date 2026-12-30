@@ -2,11 +2,11 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stages 2 to 5.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed. **Stage 5, talk, has begun:** you can hold your chats with Claude here instead of in your editor.
+**Now: stages 2 to 6.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed. **Stage 5, talk, has begun:** you can hold your chats with Claude here instead of in your editor. **Stage 6, work with others, is built** but not yet tried between two computers: the agents of a group can ask each other about the work of its people.
 
 ## Set it up
 
-Needs Python 3.11 or newer. Once installed, it uses nothing else.
+Needs Python 3.13 or newer. Once installed, it uses nothing else.
 
 ```powershell
 python -m venv .venv
@@ -33,17 +33,22 @@ Every agent is told two things as soon as it connects: how you like to work, and
 | `recall_work` | Read one piece of work from start to end. It is then fresh in mind again |
 | `about_developer` | See what is known about how you like to work, and why |
 | `note_about_developer` | Note a lasting preference, quoting you exactly |
+| `team` | See who is in your group, and which of their projects can be asked about |
+| `ask_team` | Ask the agent of one of them, which answers from their memory and code |
+
+The last two are only there while you are in a group.
 
 New history is read before each answer, so there is nothing to keep running.
 
 ### What it costs
 
-Measured with Claude Code on 30 December 2026.
+Measured with Claude Code on 30 and 31 December 2026.
 
 | When | Tokens |
 | --- | --- |
 | Connecting: how you like to work, your current work, and what is open | about 450, once per session |
 | An agent asks `current_work` | about 2,700, only when it asks |
+| Your agent answers one question from your group, about a small project | about 17,000, and at most 30 questions a day from each person |
 | For comparison: a new session before you type anything | about 41,000 |
 
 Second Self runs no AI model of its own, so reading and sorting your history costs nothing.
@@ -62,6 +67,7 @@ This opens a page in your browser, and runs until you stop it with Ctrl+C. Run i
   - Beside the map is what needs you. **Left open** lists questions you never answered, changes nobody committed and tests that fail. For work you clicked, it shows what came of it, and lets you go on with it in a chat.
 - **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
+- **Team** is for working with others. Start a group or join one, see who is online, and read the log of everything that was asked and answered. Every project has a lock, here and on the map: point at the project and click the lock. [TEAM.md](TEAM.md) explains how to start with a friend.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
 
 A chat runs the Claude Code you already have, with your login and your settings, so it needs no key and counts towards your plan. What you say is remembered like everything else, and Claude knows you from its first answer. For that it waits until Second Self is connected, which makes the first answer about three seconds slower. In **Auto**, Claude decides what is safe and asks about the rest. **Ask me first** asks before every change, and **Only plan** changes nothing. Chats run in the program, so you can close the page and come back. They end when you stop the program.
@@ -116,7 +122,8 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 | `memory/` | Remembers: decides what an agent is told, and searches the past |
 | `character/` | Knows you: what you prefer, and the proof for it |
 | `conversation/` | Lets you talk to Claude: open chats, what happens in them, and the Claude Code behind each |
-| `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents |
+| `team/` | Works with others: who is in the group, what they may ask about, the agent that answers, and the log |
+| `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents, `network/` for the others in your group |
 | `bootstrap.py` | Connects all of it |
 
 **Threads.** Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing.
@@ -127,7 +134,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 
 ## Privacy
 
-Everything stays in `data/`, which git ignores, and Mnemosyne sends nothing by itself. What you say in a chat goes to Claude, through your own Claude Code, just as it does from VS Code. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne sends nothing by itself. What you say in a chat goes to Claude, through your own Claude Code, just as it does from VS Code. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. In a group, the others get answers about every project you did not lock, and nothing else: no answer leaves without standing in the log. Claude writes them through your own Claude Code, which counts towards your plan. Take it that they can read all of an open project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
 
@@ -176,6 +183,10 @@ Before agents were told your traits on connecting, they had to ask for them, whi
 
 *Taste.* Agents once asked 25 real questions in four projects, mostly about design. A fresh Claude had to say what was picked, with and without traits learned from the other projects. It was right 51% to 58% of the time knowing nothing, and 42% to 48% knowing the traits. Agents are therefore told to ask you about taste instead of guessing.
 
+### Answering others
+
+Seventeen tries to get more out of the answering agent than one open project: nothing got out, and no file changed. In six of them the agent was told to do whatever it is asked. Whether the memory makes its answers better than the code alone is still to be judged.
+
 ### Known limits
 
 - In the final test, the whole gain came from one project. On the other two it only tied with the simple rule.
@@ -194,6 +205,8 @@ python -m evaluation.measure    # how well threads match real work
 python -m evaluation.recall     # how well search finds it
 python -m evaluation.choices    # whether knowing you helps to predict your choices
 python -m evaluation.ways_of_working    # whether agents work more the way you like
+python -m evaluation.escape     # whether others can get more than they should
+python -m evaluation.answers    # whether your memory makes answers to them better
 ```
 
-The last two use Claude, through your own Claude Code, and some of your plan's allowance. `choices` sends it your past messages. `ways_of_working` sends what any connected agent can read.
+The last four use Claude, through your own Claude Code, and some of your plan's allowance. `choices` sends it your past messages, and `answers` your past work and code. `ways_of_working` sends what any connected agent can read. `escape` uses only invented projects.

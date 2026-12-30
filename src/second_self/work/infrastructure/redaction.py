@@ -21,13 +21,20 @@ _URL_LOGIN = re.compile(r"(\b[a-z][a-z0-9+.-]*://)[^\s/@:]*:[^\s/@]+@", re.I)
 _ASSIGNED = re.compile(
     r"""(?ix)
     \b([\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]*)
-    (["']?\s*(?:=|:|\bis\b)\s*)
+    (["'*_`]*+\s*(?:=|:|\bis\b)[*_`]*+\s*+)  # Markdown may stand in between, as in **Password:** and `token`:
     (?!\[secret\ removed\])
+    (?!(?:the|an?|they|it|this|that|these|those|because|not|no|never|only|in|on|to|from)\b)  # a sentence goes on
     ("[^"\n]+"|'[^'\n]+'|[^\s,;]+)
     """
 )
 # Long unbroken strings that mix cases and digits are keys far more often than words.
 _DENSE = re.compile(r"(?<![\w/\\.-])(?=[\w+=-]*[a-z])(?=[\w+=-]*[A-Z])(?=[\w+=-]*\d)[\w+=-]{32,}(?![\w/\\.])")
+
+
+def redact_and_count(text: str) -> tuple[str, int]:
+    """Also how many were taken out this time."""
+    clean = redact(text)
+    return clean, clean.count(MASK) - text.count(MASK)
 
 
 def redact(text: str) -> str:
