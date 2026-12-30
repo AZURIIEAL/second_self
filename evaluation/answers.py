@@ -30,6 +30,7 @@ from second_self.memory.application.dto.project_memory import ProjectMemory
 from second_self.team.application.memory_text import memory_text
 from second_self.team.domain.models.task import Task
 from second_self.team.infrastructure.claude_code.claude_answerer import ClaudeAnswerer
+from second_self.team.infrastructure.throwaway_folders import ThrowawayFolders
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.application.work_actions import WorkActions
 from second_self.work.infrastructure.redaction import redact
@@ -46,8 +47,9 @@ _ASK = """A developer finished this piece of work in the project "{project}":
 Files that changed: {files}
 
 A colleague works on another branch, and their work touches this. They have not seen the conversation above. Write the one
-question their coding agent would most want answered before it builds on this. One or two plain sentences. Do not mention
-the conversation, and do not give away what you know from it. Write only the question."""
+question their coding agent would most want answered before it builds on this: how something works, what to use, why it was
+done this way, or what is still missing. Ask about one thing, in one or two plain sentences. Do not ask what was changed,
+committed or merged. Do not mention the conversation, and do not give away what you know from it. Write only the question."""
 
 
 class Question(NamedTuple):
@@ -66,14 +68,18 @@ def main() -> None:
         chosen = list(_finished_work(work, Path(place)))
         asked = ask_all([_prompt(detail) for detail in chosen])
         questions = [Question(detail.thread.project, " ".join(text.split())) for detail, text in zip(chosen, asked)]
-        remember = remembering(work).remember_project
+        remember, scratch = remembering(work).remember_project, ThrowawayFolders()
         tasks = [
-            _task(work, question, Path(place) / f"{n}-{known}", remember.execute(question.text, question.project) if known else None)
-            for n, question in enumerate(questions)
+            _task(work, question, scratch.make(), remember.execute(question.text, question.project) if known else None)
+            for question in questions
             for known in (True, False)
         ]
-        with ThreadPoolExecutor(AT_ONCE) as pool:
-            answers = list(pool.map(_answer, tasks))
+        try:
+            with ThreadPoolExecutor(AT_ONCE) as pool:
+                answers = list(pool.map(_answer, tasks))
+        finally:
+            for task in tasks:
+                scratch.clear(task.folder)
     pairs = [Pair(question, *answers[2 * n : 2 * n + 2]) for n, question in enumerate(questions)]
     page = data_folder() / "answers.html"
     page.write_text(_page(pairs), encoding="utf-8")
@@ -105,11 +111,10 @@ def _prompt(detail: ThreadDetail) -> str:
     return _ASK.format(project=Path(detail.thread.project).name, said=said, files=", ".join(list(files)[:20]))
 
 
-def _task(work: WorkActions, question: Question, folder: Path, memory: ProjectMemory | None) -> Task:
-    folder.mkdir()
-    version = work.copy.execute(question.project, str(folder)) or ""
+def _task(work: WorkActions, question: Question, folder: str, memory: ProjectMemory | None) -> Task:
+    version = work.copy.execute(question.project, folder) or ""
     return Task(
-        question=question.text, asked_by="Sam", developer="Abe", project=Path(question.project).name, folder=str(folder),
+        question=question.text, asked_by="Sam", developer="Abe", project=Path(question.project).name, folder=folder,
         version=version, memory=memory_text(memory) if memory else "", longest=_LONGEST,
     )  # fmt: skip
 

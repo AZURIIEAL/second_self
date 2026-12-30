@@ -6,7 +6,7 @@ These are the rules for all code in this repository. If a rule gets in the way, 
 
 ## Language
 
-- Python 3.11 or newer.
+- Python 3.13 or newer. The line between two computers needs it.
 - The product has no runtime dependencies. Ask before adding one.
 - The page in `interfaces/web/static` is plain JavaScript, HTML and CSS, served as it is. There is no build step and nothing is loaded from the internet. Types are written in comments and checked strictly by TypeScript.
 
@@ -28,16 +28,18 @@ src/second_self/
 ├── memory/                  stage 2: remember what was done, and tell agents (same layers)
 ├── character/               stage 3: know the developer (same layers)
 ├── conversation/            stage 5: talk to it (same layers)
+├── team/                    stage 6: agents of a group ask each other (same layers)
 ├── interfaces/              ways in: parsing and printing only
 │   ├── cli/                 for the developer
 │   ├── mcp/                 for agents
+│   ├── network/             for the others in the group
 │   └── web/                 for the developer, in the browser
 └── bootstrap.py             the one place that connects everything
 tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Stage 6 adds `direction/` beside these. Create it when that stage begins, not before.
+Stage 7 adds `direction/` beside these. Create it when that stage begins, not before.
 
 ## Dependencies point inward
 
@@ -79,7 +81,9 @@ Stage 6 adds `direction/` beside these. Create it when that stage begins, not be
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing by itself. Only what the developer says in a chat goes to Claude, through their own Claude Code. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
+- Everything stays on this machine, and the product sends nothing by itself, with one exception: while the developer is in a group, it answers the others in it about projects that are not locked. Every answer is in the log. What the developer says in a chat, and what is read to answer somebody, goes to Claude, through their own Claude Code. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
+- Others get answers, never the memory itself. Which project they may ask about is decided in `team/application`, before the answering agent starts, and not by that agent. It gets a copy of the committed code, reads only there, and can do nothing else.
+- Whoever is not in the group gets no answer. The door for the group (`interfaces/network`) is closed without one, and knows nothing except joining, greeting and asking.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - Git is only ever asked, never told: nothing here may change a project of the developer (`git/command.py`).
@@ -105,6 +109,8 @@ node --test tests/interfaces/web/
 After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude, and after a change to what agents are told, `python -m evaluation.ways_of_working`. If a score moves, say so.
 
 After a change to how the chat talks to Claude Code, or an update of Claude Code, run `python -m evaluation.talk`. It says what still works.
+
+After a change to what others can ask or get, or an update of Claude Code, run `python -m evaluation.escape`. Nothing may get out.
 
 When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 
