@@ -185,6 +185,7 @@ class TracesTest(unittest.TestCase):
         self.assertEqual(told("adalovelace", "The user is AdaLovelace, in C:/Users/Ada/x"), "The user is [left out], in ~/x")
         self.assertEqual(told("adalovelace", r"C:\Users\ADALOV~1\AppData, `d:/users/bo`"), r"~\AppData, `~`")
         self.assertEqual(told("adalovelace", "GET /users/12 and adalovelaces"), "GET /users/12 and adalovelaces")
+        self.assertEqual(told("adalovelace", "clone github.com/AdaLovelace/shop"), "clone github.com/AdaLovelace/shop")
         for ordinary in ("developer", "sam"):  # taking these out would spoil every answer
             self.assertEqual(told(ordinary, f"The {ordinary} did it."), f"The {ordinary} did it.")
 
