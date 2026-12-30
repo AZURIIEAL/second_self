@@ -78,7 +78,7 @@ Stage 4 adds `direction/` beside these. Create it when that stage begins, not be
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing anywhere. A connected agent only gets what it asks for.
+- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told how the developer likes to work, as far as that is known for sure. Everything else, such as what they work on, it only gets when it asks.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - The page answers only this machine and only itself (`web/guard.py`). It shows text as text, never as HTML.
@@ -100,7 +100,7 @@ npx -y -p typescript@5.9 tsc -p src/second_self/interfaces/web/static/jsconfig.j
 node --test tests/interfaces/web/
 ```
 
-After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude. If a score moves, say so.
+After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude, and after a change to what agents are told, `python -m evaluation.ways_of_working`. If a score moves, say so.
 
 When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 

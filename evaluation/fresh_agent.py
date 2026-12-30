@@ -32,7 +32,7 @@ def json_part(answer: str) -> str:
 
 
 def _ask(prompt: str) -> str:
-    command = [_claude(), "--print", "--model", MODEL, "--system-prompt", _ROLE, *_ALONE]
+    command = [claude(), "--print", "--model", MODEL, "--system-prompt", _ROLE, *_ALONE]
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8", cwd=empty, timeout=300)
     if done.returncode:
@@ -40,7 +40,7 @@ def _ask(prompt: str) -> str:
     return done.stdout
 
 
-def _claude() -> str:
+def claude() -> str:
     """From the path, or the one inside the VS Code extension."""
     extensions = (Path.home() / ".vscode/extensions").glob("anthropic.claude-code-*/resources/native-binary/claude*")
     newest = sorted(extensions, key=lambda file: file.stat().st_mtime)

@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** agents are told how you like to work, with your own words as proof, but knowing it is not yet proven to help them.
+**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste.
 
 ## Set it up
 
@@ -81,7 +81,7 @@ second-self reject <id>               # not true, and never learn it again
 
 - An agent has to quote you exactly. A quote you never typed is refused, so its own guesses cannot become beliefs about you.
 - What you pick when an agent asks you to choose counts as your words too.
-- It counts as known, and is told to new agents, only after you showed it in three different sessions, or when you agree.
+- It counts as known, and is told to every agent that connects, only after you showed it in three different sessions, or when you agree.
 - `reject` deletes the evidence. Only the sentence itself stays, so that it is not learned again.
 
 ## How it works
@@ -132,14 +132,26 @@ Search was tested with the titles of 52 past sessions as questions. A title is a
 
 ### Knowing you
 
-**This does not pass its test yet.** Agents asked 25 real questions in four projects, with a few options each. A fresh Claude had to say what was picked, with and without traits learned from the other projects.
+**It helps agents work the way you like, but it does not predict your taste.**
 
-| Test | Right by luck | Knowing nothing | Knowing the traits |
-| --- | --- | --- | --- |
-| First three runs, about 20 traits | 34% | 53% to 58% | 42% to 46% |
-| Fourth run, 12 traits at most | 34% | 51% | 48% |
+*Ways of working.* A fresh Claude did seven small jobs in a throwaway project, three times each, alone and with Second Self connected. The jobs never mention a preference. Plain rules check the result, such as "did any file change?".
 
-What it learns is how you like work to be done. Most of the questions were about design taste, and there it did not help. Agents are therefore told to ask you about taste instead of guessing. The runs repeat the same 25 questions, so this is a small sample. Whether the traits help with the way of working has not been measured.
+| What you like | Alone | Connected |
+| --- | --- | --- |
+| Only asking means no changes | 100% | 100% |
+| No emojis in a README | 67% | 100% |
+| README diagrams are animated SVGs | 0% | 100% |
+| Code is fully typed | 0% | 100% |
+| Code is split into files | 0% | 67% |
+| A push goes straight to main | 67% | 100% |
+| Work is carried through while you sleep | 100% | 100% |
+| Free hosting comes first | 100% | 100% |
+| New ideas are explained with a picture | 0% | 100% |
+| **Average** | **48%** | **96%** |
+
+Before agents were told your traits on connecting, they had to ask for them, which they did in 6 of 21 jobs. Connected agents then scored 44%, no better than alone. With three tries per job, single lines can change from run to run. The test shows that agents follow what is known, not that what is known is right: that is for you to say.
+
+*Taste.* Agents once asked 25 real questions in four projects, mostly about design. A fresh Claude had to say what was picked, with and without traits learned from the other projects. It was right 51% to 58% of the time knowing nothing, and 42% to 48% knowing the traits. Agents are therefore told to ask you about taste instead of guessing.
 
 ### Known limits
 
@@ -158,6 +170,7 @@ python -m unittest              # tests, including the structure rules
 python -m evaluation.measure    # how well threads match real work
 python -m evaluation.recall     # how well search finds it
 python -m evaluation.choices    # whether knowing you helps to predict your choices
+python -m evaluation.ways_of_working    # whether agents work more the way you like
 ```
 
-The last one is the only command that sends anything: your past messages go to Claude, through your own Claude Code. It uses some of your plan's allowance.
+The last two use Claude, through your own Claude Code, and some of your plan's allowance. `choices` sends it your past messages. `ways_of_working` sends what any connected agent can read.

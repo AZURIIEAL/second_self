@@ -19,6 +19,7 @@ from second_self.character.application.use_cases.reject_trait import RejectTrait
 from second_self.character.infrastructure.sqlite.trait_repository import SqliteTraitRepository
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
+from second_self.interfaces.mcp.introduction import introduction
 from second_self.interfaces.mcp.server import McpServer
 from second_self.interfaces.mcp.tools.about_developer import AboutDeveloperTool
 from second_self.interfaces.mcp.tools.current_work import CurrentWorkTool
@@ -126,7 +127,8 @@ def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServe
             RecallWorkTool(memory.recall),
             AboutDeveloperTool(character.know),
             NoteAboutDeveloperTool(character.note),
-        ]
+        ],
+        introduce=lambda: introduction(character.know.execute()),
     )
 
 

@@ -33,7 +33,7 @@ class ServerTest(unittest.TestCase):
         incoming = b"".join((m if isinstance(m, bytes) else json.dumps(m).encode()) + b"\n" for m in messages)
         outgoing = io.BytesIO()
         with redirect_stderr(io.StringIO()):
-            McpServer([Echo()]).serve(io.BytesIO(incoming), outgoing)
+            McpServer([Echo()], lambda: "Hello").serve(io.BytesIO(incoming), outgoing)
         answers: list[dict[str, object]] = [json.loads(line) for line in outgoing.getvalue().splitlines()]
         return answers
 
@@ -56,12 +56,13 @@ class ServerTest(unittest.TestCase):
         for asked, given in (("2025-06-18", "2025-06-18"), ("2024-11-05", "2024-11-05"), ("1999-01-01", "2025-11-25")):
             result = self.result("initialize", {"protocolVersion": asked, "capabilities": {}})
             self.assertEqual(result["protocolVersion"], given)
-            self.assertIn("instructions", result)
+            self.assertEqual(result["instructions"], "Hello")
         self.assertEqual(self.talk({"jsonrpc": "2.0", "method": "notifications/initialized"}), [])
         self.assertEqual(set(self.result("tools/list")), {"tools"})
 
     def test_a_current_agent_needs_no_handshake(self) -> None:
         found = self.result("server/discover", {"_meta": NOW})
+        self.assertEqual((found["instructions"], found["cacheScope"]), ("Hello", "private"))
         self.assertEqual((found["resultType"], found["capabilities"]), ("complete", {"tools": {}}))
         tools = self.result("tools/list", {"_meta": NOW})
         self.assertEqual((tools["resultType"], tools["cacheScope"]), ("complete", "public"))
