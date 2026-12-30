@@ -90,11 +90,12 @@ Each stage is useful by itself, and each one has to work before the next begins.
 | **3. Know you** | Your preferences and decisions, with the evidence for each | Agents that know you work the way you like far more often than agents that do not |
 | **4. Help** | It tells you, and the agent you start, what you left open. It also sees work done outside a chat | Eight of ten things it lists are really still open |
 | **5. Talk** | A chat of its own, with your memory beside it, that replaces the one in your editor | Nine out of ten of your messages in a week are typed here |
-| **6. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
+| **6. Work with others** | People in one group whose agents ask each other, with a lock on every project and a log of every word | Eight of ten questions from a friend's agent get a useful answer without you doing anything |
+| **7. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
 
 Stage 3 was first meant to predict your choices. It does that no better than an agent that knows nothing about you when it comes to taste, so taste is always asked, never guessed. What it does do is make agents work your way.
 
-More about the later stages is in [STAGE-4.md](STAGE-4.md), [STAGE-5.md](STAGE-5.md) and [STAGE-6.md](STAGE-6.md).
+More about the later stages is in [STAGE-4.md](STAGE-4.md), [STAGE-5.md](STAGE-5.md), [TEAM.md](TEAM.md) and [STAGE-7.md](STAGE-7.md).
 
 Stage 1 comes first because everything rests on it. If a message is filed under the wrong task, the wrong things are remembered, faded and learned.
 
@@ -103,7 +104,7 @@ Stage 1 comes first because everything rests on it. If a message is filed under 
 - **Not a chat log.** Saving everything is easy. Knowing what matters now is the point.
 - **Not a copy of you.** It learns how you choose. It does not replace your judgment.
 - **Not a yes-man.** Agreeing with you is not the goal.
-- **Not a place your data leaks from.** Memories stay on your own machine, and passwords and keys are never stored.
+- **Not a place your data leaks from.** Memories stay on your own machine, and passwords and keys are never stored. What others get are answers about projects you left open to them, and you can read every one.
 
 ## What could go wrong
 

@@ -1,4 +1,4 @@
-# Stage 6: direct
+# Stage 7: direct
 
 Nothing here is built yet. [PLAN.md](PLAN.md) holds the idea; this is how to get there.
 

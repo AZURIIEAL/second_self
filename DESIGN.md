@@ -275,6 +275,16 @@ A mark or a dot, a name, and one line of details. `active`, `recent`, `archive` 
 
 A darker edge than any button, so you see where you can type. Focus makes the edge 2px of ink. The lists to pick from, the radios and the checkboxes are drawn in the same line as the icons.
 
+### Locks
+
+Whether others may ask about a project. The same lock is beside the name of a project on the map and in a row under Team. An open one is a line, a closed one is filled, and the word stands beside it ("Open", "Only you") or in the tip. On the map an open lock shows while you point at the project, and always where there is no pointer. A closed one always shows.
+
+### The log (`.log`)
+
+One line for each thing that happened, the latest at the top, under the name of its day. A question has its mark, who asked about what, the question in ink, and how it ended in a word. It unfolds in place to the answer. What needs you has the solid disc with an exclamation mark, as everywhere. What you type in a line stays there while the page keeps reading.
+
+A person who is online has a filled dot in ink, and one who is not has an empty ring. It is no agent, so it is never lime.
+
 ### The map
 
 Every project is an island: a flat patch of `--quiet` with its name above it. Every piece of work is a dot. It is bigger the more was said, and greys with distance. A lime ring is an agent at work, an ink ring is an agent that waits for you.
