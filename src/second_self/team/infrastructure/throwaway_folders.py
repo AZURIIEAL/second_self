@@ -10,7 +10,6 @@ from typing import Final
 
 from second_self.team.domain.ports.scratch import Scratch
 
-
 NAMED: Final = "second-self-answer-"
 _OLD: Final = 3600.0  # seconds: no answer takes this long
 

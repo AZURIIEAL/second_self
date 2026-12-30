@@ -23,7 +23,8 @@ def without_traces(text: str, folder: str, personal: Collection[str]) -> str:
     text = _ANY_HOME.sub("~", re.sub(_path(str(Path.home())), "~", text, flags=re.I))
     account = Path.home().name
     if len(account) >= _TELLING and account.lower() not in _ANYBODY:
-        text = re.sub(rf"\b{re.escape(account)}\b", _HIDDEN, text, flags=re.I)
+        # In front of a slash it is where a repository lives: the account there often has the same name, and it is no secret.
+        text = re.sub(rf"\b{re.escape(account)}\b(?!/\w)", _HIDDEN, text, flags=re.I)
     for detail in filter(None, personal):
         text = re.sub(re.escape(detail), _HIDDEN, text, flags=re.I)
     return text
