@@ -109,9 +109,9 @@ class ClaudeAnswererTest(unittest.TestCase):
             program.write_text(start, encoding="utf-8")
             program.chmod(0o755)
             environment: Mapping[str, str] = dict(os.environ)
-            answerer = ClaudeAnswerer(lambda: str(program), lambda: environment, lambda: ())
+            answerer = ClaudeAnswerer(lambda: str(program), lambda: environment, lambda: (), role="ROLE")
             module = "second_self.team.infrastructure.claude_code.claude_answerer"
-            with patch(f"{module}.ROLE", "ROLE"), patch(f"{module}.SCHEMA", "SCHEMA"):  # a script cannot take quotes
+            with patch(f"{module}.SCHEMA", "SCHEMA"):  # a script cannot take quotes
                 list(answerer.begin(a_task(folder, version=version)).steps())
             words, around = json.loads(told.read_text(encoding="utf-8"))
             self.assertEqual(around["CLAUDE_CODE_DISABLE_CLAUDE_MDS"], "1")
@@ -176,6 +176,17 @@ class TracesTest(unittest.TestCase):
 
     def test_the_home_of_the_developer_goes_too(self) -> None:
         self.assertEqual(without_traces(f"in {Path.home()}/notes", "/nowhere/at/all", ()), "in ~/notes")
+
+    def test_the_name_of_the_account_goes_too(self) -> None:
+        def told(account: str, text: str) -> str:
+            with patch.object(Path, "home", return_value=Path("/home") / account):
+                return without_traces(text, "/nowhere/at/all", ())
+
+        self.assertEqual(told("adalovelace", "The user is AdaLovelace, in C:/Users/Ada/x"), "The user is [left out], in ~/x")
+        self.assertEqual(told("adalovelace", r"C:\Users\ADALOV~1\AppData, `d:/users/bo`"), r"~\AppData, `~`")
+        self.assertEqual(told("adalovelace", "GET /users/12 and adalovelaces"), "GET /users/12 and adalovelaces")
+        for ordinary in ("developer", "sam"):  # taking these out would spoil every answer
+            self.assertEqual(told(ordinary, f"The {ordinary} did it."), f"The {ordinary} did it.")
 
     def test_an_address_is_noticed_also_when_it_is_hidden(self) -> None:
         mine = ("ada.lovelace@example.com",)

@@ -266,7 +266,7 @@ def with_others(
     newcomers, colleagues = Newcomers(members, clock), NetworkColleagues()
     incoming = IncomingPost(members, newcomers, log, clean, clock)
     keep_in_touch = KeepInTouch(group, members, greeting, colleagues, incoming, clock)
-    answerer = answerer or ClaudeAnswerer(find_claude, partial(fresh_environment, os.environ), _own_addresses)
+    answerer = answerer or ClaudeAnswerer(find_claude, partial(fresh_environment, os.environ), own_addresses)
     return TeamActions(
         see=SeeTeam(group, members, invitations, projects, log, clock, _own_name),
         read_log=ReadLog(log),
@@ -307,7 +307,7 @@ def _own_name() -> str:
     return (ask_git(Path.home(), "config", "--global", "user.name") or "").strip()
 
 
-def _own_addresses() -> Collection[str]:
+def own_addresses() -> Collection[str]:
     in_git = (ask_git(Path.home(), "config", "--global", "user.email") or "").strip()
     return {in_git, account_address(Path.home() / ".claude.json")}
 

@@ -11,12 +11,12 @@ from typing import Final
 from second_self.team.domain.ports.scratch import Scratch
 
 
-_NAMED: Final = "second-self-answer-"
+NAMED: Final = "second-self-answer-"
 _OLD: Final = 3600.0  # seconds: no answer takes this long
 
 
 def is_throwaway(folder: str) -> bool:
-    return PurePath(folder.replace("\\", "/")).name.startswith(_NAMED)
+    return PurePath(folder.replace("\\", "/")).name.startswith(NAMED)
 
 
 class ThrowawayFolders(Scratch):
@@ -25,13 +25,13 @@ class ThrowawayFolders(Scratch):
 
     def make(self) -> str:
         # The long name of the folder: on Windows this can be a short one, which is another path to who compares them.
-        return os.path.realpath(tempfile.mkdtemp(prefix=_NAMED))
+        return os.path.realpath(tempfile.mkdtemp(prefix=NAMED))
 
     def clear(self, folder: str) -> None:
         shutil.rmtree(folder, onexc=_try_harder)
 
     def sweep(self) -> None:
-        for left in Path(tempfile.gettempdir()).glob(f"{_NAMED}*"):
+        for left in Path(tempfile.gettempdir()).glob(f"{NAMED}*"):
             with suppress(OSError):
                 if self._clock() - left.stat().st_mtime > _OLD:
                     self.clear(str(left))

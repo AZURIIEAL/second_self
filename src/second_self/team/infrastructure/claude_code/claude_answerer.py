@@ -31,18 +31,20 @@ class ClaudeAnswerer(Answerer):
         find_program: Callable[[], str | None],
         environment: Callable[[], Mapping[str, str]],
         personal: Callable[[], Collection[str]],
+        role: str = ROLE,
     ) -> None:
         """`personal` is what must never be in an answer, such as the developer's own address."""
         self._find_program = find_program
         self._environment = environment
         self._personal = personal
+        self._role = role
 
     def begin(self, task: Task) -> Reading:
         program = self._find_program()
         if program is None:
             return NoReading("Claude Code was not found on this computer.")
         tools = "Read,Grep,Glob" if task.version else ""
-        command = [program, *_ALONE, "--tools", tools, "--system-prompt", ROLE, "--json-schema", SCHEMA]
+        command = [program, *_ALONE, "--tools", tools, "--system-prompt", self._role, "--json-schema", SCHEMA]
         environment = {**self._environment(), **_ONLY_THE_TASK}
         try:
             return ClaudeReading(command, request(task), task.folder, environment, task.longest, self._personal())

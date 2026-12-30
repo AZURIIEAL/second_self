@@ -14,11 +14,16 @@ from typing import Final
 _HIDDEN: Final = "[left out]"
 _SLASH: Final = r"[\\/]+"
 _TELLING: Final = 6  # letters: something shorter turns up by chance
+_ANY_HOME: Final = re.compile(rf"\b[a-z]:{_SLASH}users{_SLASH}[^\\/\s`\"'<>|]+", re.I)  # also in its short form, such as ADALOV~1
+_ANYBODY: Final = frozenset({"administrator", "developer"})  # names of accounts that are also ordinary words
 
 
 def without_traces(text: str, folder: str, personal: Collection[str]) -> str:
     text = re.sub(f"{_path(folder)}(?:{_SLASH})?", "", text, flags=re.I)
-    text = re.sub(_path(str(Path.home())), "~", text, flags=re.I)
+    text = _ANY_HOME.sub("~", re.sub(_path(str(Path.home())), "~", text, flags=re.I))
+    account = Path.home().name
+    if len(account) >= _TELLING and account.lower() not in _ANYBODY:
+        text = re.sub(rf"\b{re.escape(account)}\b", _HIDDEN, text, flags=re.I)
     for detail in filter(None, personal):
         text = re.sub(re.escape(detail), _HIDDEN, text, flags=re.I)
     return text
