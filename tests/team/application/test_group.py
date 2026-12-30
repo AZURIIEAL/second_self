@@ -2,6 +2,7 @@ import unittest
 from contextlib import closing
 
 from second_self.team.application.errors import TeamError
+from second_self.team.application.use_cases.find_key import INVITED
 from second_self.work.infrastructure.sqlite.database import connect
 from tests.team.computer import Computer, join, on_this_computer, start_group
 from tests.work.samples import login, turn
@@ -80,6 +81,8 @@ class GroupTest(unittest.TestCase):
                     with closing(connect(self.abe.folder / "memory.db")) as database, database:
                         database.execute("UPDATE invitation SET until = 1")
                     self.assertIsNone(self.abe.see().invitation)
+                    with self.abe.team() as team:
+                        self.assertIsNone(team.find_key.execute(INVITED))
                 with self.sam.team() as team, self.assertRaisesRegex(TeamError, "Nobody let you in"):
                     team.join.execute({"replaced": codes[0], "taken back": codes[1], "old": codes[-1]}[attempt], "Sam")
         self.assertEqual(self.abe.see().people, ())

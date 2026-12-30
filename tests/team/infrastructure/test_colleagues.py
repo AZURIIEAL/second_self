@@ -2,6 +2,7 @@ import json
 import socket
 import unittest
 from collections.abc import Mapping
+from dataclasses import replace
 from threading import Thread
 from unittest.mock import patch
 
@@ -34,6 +35,11 @@ def at(address: str, port: int) -> Member:
 class ColleaguesTest(unittest.TestCase):
     """The other computer has the right key, but nobody says that it behaves."""
 
+    def setUp(self) -> None:
+        nowhere = patch(f"{CLIENT}.find_computer", return_value=None)
+        nowhere.start()
+        self.addCleanup(nowhere.stop)
+
     def meet(self, *back: bytes) -> tuple[Member, list[Mapping[str, object]]]:
         """Somebody who answers with this, whatever they are asked, and what they were asked."""
         listening = socket.create_server((HERE, 0))
@@ -47,7 +53,10 @@ class ColleaguesTest(unittest.TestCase):
             except OSError:
                 return
             line.settimeout(3)
-            secured, who = receive(line, lambda who: KEY if who == WHO else None)
+            try:
+                secured, who = receive(line, lambda who: KEY if who == WHO else None)
+            except OSError:
+                return
             with secured, secured.makefile("rb") as incoming:
                 heard.append(json.loads(incoming.readline()))
                 try:
@@ -89,6 +98,13 @@ class ColleaguesTest(unittest.TestCase):
         member, _ = self.meet(b'{"wait": 5}\n', b'{"state": "answered", "text": "So."}\n')
         with patch(f"{CLIENT}.find_computer", return_value=HERE), patch(f"{CLIENT}._PATIENCE", 0.5):
             self.assertEqual(NetworkColleagues().ask(at("127.0.0.9", member.port), QUESTION).text, "So.")
+
+    def test_the_first_reason_is_the_one_that_is_told(self) -> None:
+        member, _ = self.meet()
+        stranger = replace(member, key=b"x" * 32)
+        with patch(f"{CLIENT}.find_computer", return_value="127.0.0.2"), patch(f"{CLIENT}._PATIENCE", 0.5):
+            with self.assertRaisesRegex(Unreachable, "do not know this computer"):
+                NetworkColleagues().ask(stranger, QUESTION)
 
     def test_an_answer_is_cut_to_size(self) -> None:
         back = json.dumps({"state": "answered", "text": "x" * 200_000, "looked": ["y\n" * 500] * 100}).encode() + b"\n"

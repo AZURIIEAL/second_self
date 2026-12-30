@@ -7,6 +7,9 @@ from threading import Thread
 from time import monotonic
 
 from second_self.team.application.use_cases.find_key import INVITED
+from second_self.team.domain.models.direction import Direction
+from second_self.team.domain.models.ids import QuestionId
+from second_self.team.domain.models.question import Question
 from second_self.team.domain.services.invitation_code import read_code
 from second_self.team.infrastructure.network.secure_line import call
 from second_self.work.infrastructure.sqlite.database import connect
@@ -107,6 +110,25 @@ class DoorTest(unittest.TestCase):
         assert isinstance(told, dict)
         self.assertEqual(waits, {"wait": 180})
         self.assertEqual(set(told), {"state", "text", "looked"})
+
+    def test_who_hangs_up_gets_the_answer_when_they_are_back(self) -> None:
+        with self.sam.team() as team:
+            member = team.ask._members.all()[0]
+            question = Question(
+                id=QuestionId("q1"), at=1.0, direction=Direction.OUT, member=member.id, person="Abe", project="app", text="How?", branch=""
+            )
+            question.fail("The line broke.")
+            team.ask._log.keep(question)
+        self.abe.agent.wait = True
+        asked = {"what": "ask", "asked": {"id": "q1", "project": "app", "question": "How?"}}
+        with call(HERE, self.abe.port, self.who, self.key, 5) as line:
+            line.sendall(json.dumps(asked).encode() + b"\n")
+            self.assertTrue(self.abe.agent.asked.wait(5))
+        self.abe.agent.readings[-1].go_on.set()
+        end = monotonic() + 5
+        while self.sam.questions()[0].state != "answered" and monotonic() < end:
+            self.sam.greet_everybody()
+        self.assertEqual(self.sam.questions()[0].answer, "Use `login()`.")
 
     def test_a_greeting_tells_names_and_no_paths(self) -> None:
         hello = {"name": "Sam", "computer": "PC", "port": 1, "projects": ["site"], "rule": "itself"}

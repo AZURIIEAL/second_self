@@ -1,12 +1,14 @@
 import os
 import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import closing
 
 from second_self.team.application.dto.log_line import LogLine
 from second_self.team.application.errors import TeamError
 from second_self.team.application.under_way import UnderWay
 from second_self.team.domain.models.answer import Answer
 from second_self.team.domain.models.ids import QuestionId
+from second_self.work.infrastructure.sqlite.database import connect
 from tests.team.computer import Computer, join, on_this_computer, start_group
 from tests.work.samples import login, pay, turn
 
@@ -94,6 +96,22 @@ class AskingTest(unittest.TestCase):
         self.abe.agent.readings[-1].go_on.set()
         self.assertEqual(asked.result(5).state, "stopped")
 
+    def test_a_rule_that_changes_meanwhile_counts_too(self) -> None:
+        for rule, state in (("ask", "waiting"), ("off", "stopped")):
+            with self.subTest(rule):
+                asked = self.ask_and_wait()
+                with self.abe.team() as team:
+                    team.rules._under_way = UnderWay()  # another program, that knows nothing about this answer
+                    team.rules.execute(rule)
+                self.abe.agent.readings[-1].go_on.set()
+                self.assertEqual((asked.result(5).state, asked.result().answer), (state, ""))
+
+    def test_leaving_the_group_ends_an_answer(self) -> None:
+        asked = self.ask_and_wait()
+        with self.abe.team() as team:
+            team.leave.execute()
+        self.assertEqual(asked.result(5).state, "stopped")
+
     def test_the_developer_stops_it(self) -> None:
         asked = self.ask_and_wait()
         with self.abe.team() as team:
@@ -159,7 +177,8 @@ class AskingTest(unittest.TestCase):
             view = team.colleagues.execute()
             self.assertEqual([line.answer for line in view.news], ["Yes. The password = [secret removed]"])
             self.assertEqual(team.colleagues.execute().news, ())  # it is told once
-        self.assertTrue(self.abe.questions()[0].by_hand)
+        (here,) = self.abe.questions()
+        self.assertEqual((here.by_hand, here.answer), (True, "Yes. The password = [secret removed]"))
 
     def test_the_developer_does_not_want_to_answer(self) -> None:
         self.abe.agent.answer = Answer("No idea.", False, (), 5)
@@ -197,28 +216,41 @@ class AskingTest(unittest.TestCase):
         self.assertEqual(told.state, "failed")
         self.assertIn("Nobody is there", told.why)
 
-    def test_an_answer_that_could_not_be_handed_over_comes_later(self) -> None:
-        self.sam.ask("Abe")
-        (here,), (there,) = self.abe.questions(), self.sam.questions()
-        with self.sam.team() as team:  # as if the line had broken
+    def lose_the_answer(self) -> None:
+        """As if the line had broken before it was there, and Abe's computer had noticed."""
+        (there,) = self.sam.questions()
+        with self.sam.team() as team:
             question = team.ask._log.find(QuestionId(there.id))
             assert question
             question.fail("The line broke.")
             team.ask._log.keep(question)
         with self.abe.team() as team:
             team.decide.deliver_later(self.sam.person("Abe").id, there.id)
+
+    def test_an_answer_that_could_not_be_handed_over_comes_later(self) -> None:
+        self.sam.ask("Abe")
+        self.lose_the_answer()
         self.sam.greet_everybody()
-        self.assertEqual((self.sam.questions()[0].state, self.sam.questions()[0].answer), ("answered", here.answer))
+        self.assertEqual((self.sam.questions()[0].state, self.sam.questions()[0].answer), ("answered", "Use `login()`."))
 
     def test_an_answer_about_a_project_that_was_locked_since_stays_here(self) -> None:
         self.sam.ask("Abe")
-        (there,) = self.sam.questions()
-        with self.abe.team() as team:
-            team.decide.deliver_later(self.sam.person("Abe").id, there.id)
+        self.lose_the_answer()
         self.abe.lock("d:/app")
-        with self.sam.team() as team:
-            team.keep_in_touch.execute()
-            self.assertEqual(team.colleagues.glance().news, ())
+        self.sam.greet_everybody()
+        self.assertEqual(self.sam.questions()[0].state, "failed")
+
+    def test_who_was_removed_and_keeps_the_key_gets_nothing(self) -> None:
+        with closing(connect(self.sam.folder / "memory.db")) as database:
+            kept = database.execute("SELECT * FROM members").fetchone()
+            with self.abe.team() as team:
+                team.judge.remove(self.abe.person("Sam").id)
+            with database:
+                database.execute(f"INSERT INTO members VALUES ({', '.join('?' * len(kept))})", tuple(kept))
+        told = self.sam.ask("Abe")
+        self.assertEqual((told.state, told.answer), ("failed", ""))
+        self.assertIn("do not know this computer", told.why)
+        self.assertEqual(self.abe.questions(), [])
 
     def test_a_program_that_ended_in_the_middle_leaves_no_question_open(self) -> None:
         asked = self.ask_and_wait()

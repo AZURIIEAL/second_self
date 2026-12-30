@@ -66,11 +66,14 @@ def _reach(member: Member, message: Raw) -> Raw:
     """Where they were last, or else wherever the computer with their name is now."""
     try:
         line = _open(member.address, member.port, member.id, member.key)
-    except Unreachable:
+    except Unreachable as where_they_were:
         moved_to = find_computer(member.computer)
         if moved_to is None or moved_to == member.address:
             raise
-        line = _open(moved_to, member.port, member.id, member.key)
+        try:
+            line = _open(moved_to, member.port, member.id, member.key)
+        except Unreachable:
+            raise where_they_were from None  # it says more, such as that they do not know us any more
     return _talk(line, message)  # never twice: a question that broke off may have been answered
 
 

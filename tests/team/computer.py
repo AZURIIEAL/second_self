@@ -88,6 +88,9 @@ def on_this_computer(test: unittest.TestCase) -> None:
     environment = patch.dict(os.environ, {"SECOND_SELF_ADDRESS": HERE})
     environment.start()
     test.addCleanup(environment.stop)
+    looking_up = patch("second_self.team.infrastructure.network.colleagues.find_computer", return_value=HERE)
+    looking_up.start()
+    test.addCleanup(looking_up.stop)
 
 
 def start_group(host: Computer, name: str = "Abe") -> None:

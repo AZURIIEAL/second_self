@@ -121,13 +121,14 @@ class AnswerQuestion:
         try:
             self._look(question, Step("Looking in your memory"))
             answer, problem = self._find_out(question, group, project, name, effort)
-            # A lock, or a goodbye, counts from the moment it is given, also for an answer that is ready.
-            if effort.is_stopped or not self._still_wanted(question, project):
+            # What the developer decided meanwhile counts, also for an answer that is ready.
+            rule = self._rule_now(question, project)
+            if effort.is_stopped or rule is Rule.OFF:
                 question.stop()
             elif answer is None:
                 question.fail(problem)
             else:
-                question.settle(answer, self._clock(), first_ask_me=group.rule is Rule.ASK)
+                question.settle(answer, self._clock(), first_ask_me=rule is Rule.ASK)
                 question.answer, question.held = self._clean(question.answer)
         except NoSuchBranch:
             question.refuse(Refusal.NO_BRANCH, told(Refusal.NO_BRANCH, group, name, ()))
@@ -177,8 +178,11 @@ class AnswerQuestion:
         question.look(step)
         self._log.keep(question)
 
-    def _still_wanted(self, question: Question, project: str) -> bool:
-        return self._members.find(question.member) is not None and self._projects.access().allows(project)
+    def _rule_now(self, question: Question, project: str) -> Rule:
+        """A lock, a goodbye or leaving the group means that there is no answer any more."""
+        group, person = self._group.load(), self._members.find(question.member)
+        wanted = person is not None and person.let_in and self._projects.access().allows(project)
+        return group.rule if group and wanted else Rule.OFF
 
 
 def _with_known_work(answer: Answer, memory: ProjectMemory, question: Question) -> Answer:
