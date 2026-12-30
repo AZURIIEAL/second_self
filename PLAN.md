@@ -84,6 +84,8 @@ Each stage is useful by itself, and each one has to work before the next begins.
 | **3. Know you** | Your preferences and decisions, with the evidence for each | It predicts your choices better than an agent that knows nothing about you |
 | **4. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
 
+How stage 4 will be built is in [STAGE-4.md](STAGE-4.md).
+
 Stage 1 comes first because everything rests on it. If a message is filed under the wrong task, the wrong things are remembered, faded and learned.
 
 ## What Second Self is not
