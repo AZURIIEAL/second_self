@@ -51,6 +51,7 @@ export interface OpenEnd {
   project: string;
   at: number;
   questions: string[];
+  about: string;
   files: string[];
   by_hand: string[];
   thread: string | null;

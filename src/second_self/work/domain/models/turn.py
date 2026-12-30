@@ -39,18 +39,28 @@ class Turn:
     @property
     def questions(self) -> tuple[str, ...]:
         """What the agent asked at the very end, which is where it waits for an answer."""
+        return self._closing[1]
+
+    @property
+    def before_asking(self) -> str:
+        """What the agent said just before those questions, which is what they are about."""
+        return self._closing[0]
+
+    @property
+    def _closing(self) -> tuple[str, tuple[str, ...]]:
         lines = [line for line in self.outcome.splitlines() if line.strip()]
         if not lines or not _plain(lines[-1]).endswith("?"):
-            return ()
-        if not _ITEM.match(lines[-1]):
-            return tuple(part for part in _SENTENCE.split(_plain(lines[-1])) if part.endswith("?"))
-        asked: list[str] = []
-        for line in reversed(lines):  # a list of questions, some with an explanation after them
-            if not _ITEM.match(line):
-                break
-            if "?" in line:
-                asked.insert(0, _plain(line))
-        return tuple(asked)
+            return "", ()
+        if _ITEM.match(lines[-1]):  # a list of questions, some with an explanation after them
+            start = next((n for n in range(len(lines), 0, -1) if not _ITEM.match(lines[n - 1])), 0)
+            asked = tuple(_plain(line) for line in lines[start:] if "?" in line)
+        else:
+            parts = _SENTENCE.split(_plain(lines[-1]))
+            asked = tuple(part for part in parts if part.endswith("?"))
+            if said := " ".join(part for part in parts if not part.endswith("?")):
+                return said, asked
+            start = len(lines) - 1
+        return _plain(lines[start - 1]) if start else "", asked
 
     @property
     def saved(self) -> bool:

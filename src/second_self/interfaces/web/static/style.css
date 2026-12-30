@@ -111,6 +111,7 @@ main { min-width: 0; }
 .ends li { display: flex; gap: 18px; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .ends li:last-child { border-bottom: 0; padding-bottom: 0; }
 .ends .what { display: grid; gap: 3px; min-width: 0; max-width: 90ch; overflow-wrap: anywhere; }
+.ends .about { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ends .actions { flex: none; flex-wrap: nowrap; margin: 0; gap: 12px; }
 .ends .actions a { font-size: 14px; text-underline-offset: 3px; }
 .ends .settled .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }

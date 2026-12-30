@@ -7,13 +7,15 @@ from typing import Final
 from second_self.work.application.dto.open_end import OpenEnd
 from second_self.work.application.dto.own_commit import OwnCommit
 
+_ID: Final = 8  # characters that are enough to tell ids apart
 _FILES: Final = 4  # named; the others are only counted
 
 
 def open_line(end: OpenEnd, room: int = 400, with_project: bool = True) -> str:
     """`room` is how many letters a question may take."""
     where = f"{_project(end.project)}, " if with_project else ""
-    return f"{where}{_day(end.at)}: {_what(end, room)}"
+    to_read = f" [id {end.message[:_ID]}]" if end.message else ""
+    return f"{where}{_day(end.at)}: {_what(end, room)}{to_read}"
 
 
 def own_commit_line(commit: OwnCommit) -> str:

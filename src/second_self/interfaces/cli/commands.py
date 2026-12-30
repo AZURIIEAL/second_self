@@ -31,7 +31,7 @@ def _run(typed: Arguments, work: WorkActions, memory: MemoryActions, character: 
         case "open":
             work.catch_up.execute()
             for end in work.see_open.execute():
-                print(open_line(end) + (f" [{end.message[:8]}]" if end.message else ""))
+                print(open_line(end))
             for commit in work.see_own_commits.execute():
                 print(f"by you, without an agent: {own_commit_line(commit)}")
         case "settled":

@@ -13,7 +13,7 @@ LOGIN = WorkInBrief("t1", "Add login", "d:/app", "active", 1_790_000_000.0, 4, u
 PAY = replace(LOGIN, id="t2", name="Take payments", unfinished=False)
 WORK = Glance(LOGIN, "make the cookie last\nlonger", "It lasts\na week.", "Where? → Cookies", PAY, (), (), None)
 
-ASKED = OpenEnd("question", "d:/app", 1_790_000_000.0, ("Shall I add " + "x" * 300 + "?",), (), (), "t1", "t1")
+ASKED = OpenEnd("question", "d:/app", 1_790_000_000.0, ("Shall I add " + "x" * 300 + "?",), "", (), (), "t1", "t1")
 
 
 def known(statement: str) -> KnownTrait:
@@ -38,10 +38,10 @@ class IntroductionTest(unittest.TestCase):
         self.assertNotIn("They last said", told)
 
     def test_what_is_left_open_here_is_told(self) -> None:
-        changed = OpenEnd("changes", "d:/app", 1_790_000_000.0, (), ("a.py", "b.py"), ("b.py",), None, None)
+        changed = OpenEnd("changes", "d:/app", 1_790_000_000.0, (), "", ("a.py", "b.py"), ("b.py",), None, None)
         told = introduction([], replace(WORK, open=(changed, ASKED), own_commit=OwnCommit("d:/app", 1_790_000_000.0, "Tidy up")))
         self.assertRegex(told, r"\n- Left open here: 2026-\d\d-\d\d: 2 files changed and not committed \(a.py, b.py\); .*b.py\n")
-        self.assertRegex(told, r'\n- Left open here: .* an agent asked "Shall I add x+…" and got no answer\n')
+        self.assertRegex(told, r'\n- Left open here: .* an agent asked "Shall I add x+…" and got no answer \[id t1\]\n')
         self.assertRegex(told, r"\n- Committed here without an agent since: Tidy up")
 
     def test_the_current_work_is_not_a_request(self) -> None:

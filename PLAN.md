@@ -32,6 +32,8 @@ Second Self is meant to fix all three: carry the context, keep it relevant, and 
 
 **One place to talk.** You open Second Self, not a chat panel in the editor. Every project and every conversation is there, and each one starts out knowing you.
 
+**Being reminded.** You left a question unanswered two weeks ago. When you come back to that project, it is brought up without you asking.
+
 **Being known.** You face a choice, and the agent already knows what you would probably pick. It also tells you when it thinks a different option is better.
 
 ## How the memory behaves
@@ -86,10 +88,11 @@ Each stage is useful by itself, and each one has to work before the next begins.
 | **1. Follow the work** | Mnemosyne can tell your tasks apart, and see when you switch, juggle or drift | Replaying your past sessions, its picture of what you were doing matches what really happened |
 | **2. Remember** | Layers, search, and a way for agents to connect | A brand-new session correctly answers "what am I working on?", and finds something from weeks ago |
 | **3. Know you** | Your preferences and decisions, with the evidence for each | It predicts your choices better than an agent that knows nothing about you |
-| **4. Talk** | A chat of its own, with your memory beside it, that replaces the one in your editor | Nine out of ten of your messages in a week are typed here |
-| **5. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
+| **4. Help** | It tells you, and the agent you start, what you left open. It also sees work done outside a chat | Eight of ten things it lists are really still open |
+| **5. Talk** | A chat of its own, with your memory beside it, that replaces the one in your editor | Nine out of ten of your messages in a week are typed here |
+| **6. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
 
-How the next stages will be built is in [STAGE-4.md](STAGE-4.md) and [STAGE-5.md](STAGE-5.md).
+More about the later stages is in [STAGE-4.md](STAGE-4.md), [STAGE-5.md](STAGE-5.md) and [STAGE-6.md](STAGE-6.md).
 
 Stage 1 comes first because everything rests on it. If a message is filed under the wrong task, the wrong things are remembered, faded and learned.
 

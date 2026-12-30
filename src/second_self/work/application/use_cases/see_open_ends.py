@@ -51,7 +51,8 @@ class SeeOpenEnds:
         going_on = {agent.session for agent in self._watcher.running()}
         for turn, thread in open_questions(picture.threads, trees, going_on, self._settled.all()):
             if turn.project in paths:
-                yield OpenEnd("question", turn.project, turn.ended, turn.questions, (), (), thread.id, turn.id)
+                about = turn.before_asking
+                yield OpenEnd("question", turn.project, turn.ended, turn.questions, about, (), (), thread.id, turn.id)
 
 
 def _changes(projects: Iterable[Project], trees: Mapping[str, WorkingTree], turns: Sequence[Turn]) -> Iterator[OpenEnd]:
@@ -63,7 +64,7 @@ def _changes(projects: Iterable[Project], trees: Mapping[str, WorkingTree], turn
         files = sorted(tree.changed, key=lambda file: -(file.at or 0))
         by_hand = [file for file in files if file.at is not None and done_alone(file.at, there)]
         names, own = (tuple(_inside(project.path, file) for file in some) for some in (files, by_hand))
-        yield OpenEnd("changes", project.path, files[0].at or 0, (), names, own, None, None)
+        yield OpenEnd("changes", project.path, files[0].at or 0, (), "", names, own, None, None)
 
 
 def _failing_tests(picture: WorkPicture, projects: Iterable[Project]) -> Iterator[OpenEnd]:
@@ -71,7 +72,7 @@ def _failing_tests(picture: WorkPicture, projects: Iterable[Project]) -> Iterato
         if project.is_failing():
             turn = next(turn for turn in reversed(project.turns) if turn.tests_failing)
             thread = picture.find_thread(turn.id)
-            yield OpenEnd("tests", project.path, turn.ended, (), (), (), thread.id, None)
+            yield OpenEnd("tests", project.path, turn.ended, (), "", (), (), thread.id, None)
 
 
 def _inside(project: str, file: ChangedFile) -> str:

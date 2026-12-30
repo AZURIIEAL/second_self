@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste.
+**Now: stages 2 to 4.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed.
 
 ## Set it up
 
@@ -24,7 +24,7 @@ Mnemosyne speaks the Model Context Protocol (MCP). In this folder, Claude Code f
 
 Keep the name `second-self`: that is how Mnemosyne recognises questions about work, which do not count as work.
 
-Every agent is told two things as soon as it connects: how you like to work, and in a few lines what you are working on. That is at most 2000 letters, about 500 tokens. It gets the rest by asking:
+Every agent is told two things as soon as it connects: how you like to work, and in a few lines what you are working on and what you left open in that project. That is at most 2000 letters. It gets the rest by asking:
 
 | An agent can use | To |
 | --- | --- |
@@ -42,8 +42,8 @@ Measured with Claude Code on 30 December 2026.
 
 | When | Tokens |
 | --- | --- |
-| Connecting: how you like to work, and your current work | about 450, once per session |
-| An agent asks `current_work` | about 1,800, only when it asks |
+| Connecting: how you like to work, your current work, and what is open | about 500, once per session |
+| An agent asks `current_work` | about 2,000, only when it asks |
 | For comparison: a new session before you type anything | about 41,000 |
 
 Second Self runs no AI model of its own, so reading and sorting your history costs nothing.
@@ -56,7 +56,7 @@ second-self ui
 
 This opens a page in your browser, and runs until you stop it with Ctrl+C.
 
-- **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A blue ring marks where an agent is.
+- **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. **Left open** lists questions you never answered, changes nobody committed and tests that fail. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A blue ring marks where an agent is.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
 
@@ -67,6 +67,8 @@ The page is only for this computer: it answers nobody else, loads nothing from t
 ```bash
 second-self sync            # read new history
 second-self now             # what am I working on?
+second-self open            # what did I leave open?
+second-self settled <id>    # this question needs no answer any more
 second-self context         # what an agent is told when it asks
 second-self search <words>  # find past work
 second-self threads --all   # everything, with ids
@@ -118,7 +120,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 
 ## Privacy
 
-Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect reads how you like to work, a few lines about your current work, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
 

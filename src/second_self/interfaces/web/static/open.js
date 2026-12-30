@@ -72,7 +72,7 @@ export function openCard(refresh) {
 
 /** @param {OpenEnd} end */
 function inWords(end) {
-  if (end.kind === "question") return end.questions.map((question) => el("p", {}, question));
+  if (end.kind === "question") return [...end.questions.map((question) => el("p", {}, question)), end.about && el("p", { class: "about" }, end.about)];
   if (end.kind === "tests") return [el("p", {}, "The tests failed the last time they ran.")];
   return [
     el("p", {}, `${counted(end.files.length, "file")} changed and not committed: ${named(end.files)}`),

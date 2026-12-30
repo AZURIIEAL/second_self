@@ -1,6 +1,6 @@
 # Second Self
 
-A memory of one developer and their work, for any AI agent to plug into. [PLAN.md](PLAN.md) holds the idea and the five stages. Read it before you design anything.
+A memory of one developer and their work, for any AI agent to plug into. [PLAN.md](PLAN.md) holds the idea and the six stages. Read it before you design anything.
 
 These are the rules for all code in this repository. If a rule gets in the way, say so and ask. Do not quietly work around it.
 
@@ -36,7 +36,7 @@ tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Stage 4 adds `conversation/` beside these, and stage 5 `direction/`. Create each when its stage begins, not before.
+Stage 5 adds `conversation/` beside these, and stage 6 `direction/`. Create each when its stage begins, not before.
 
 ## Dependencies point inward
 
@@ -78,9 +78,10 @@ Stage 4 adds `conversation/` beside these, and stage 5 `direction/`. Create each
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on. Everything else it only gets when it asks.
+- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
+- Git is only ever asked, never told: nothing here may change a project of the developer (`git/command.py`).
 - The page answers only this machine and only itself (`web/guard.py`). It shows text as text, never as HTML.
 - `data/` is never committed. Tests use invented text, never real history.
 
