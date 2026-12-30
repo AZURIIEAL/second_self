@@ -33,7 +33,7 @@ if "CRASH" in asked: sys.exit(3)
 if "LIMIT" in asked: say(type="result", is_error=True, result="You have hit your usage limit"); sys.exit(1)
 use("2", "Read", file_path="../secret.txt"); done("2", True)
 answer = {"answer": f"It is in {os.getcwd()}{os.sep}src, by me@example.com", "known": True, "used": ["note t1", "[t2]"]}
-if "SPELL" in asked: answer["answer"] = "a-b-i-n-y-z at example"
+if "SPELL" in asked: answer["answer"] = "a-d-a-l-o-v at example"
 say(type="result", is_error=False, structured_output=answer, usage={"input_tokens": 5, "cache_read_input_tokens": 90, "output_tokens": 7})
 """
 
@@ -88,7 +88,7 @@ class ReadingTest(unittest.TestCase):
                 self.assertIn(problem, reading.problem)
 
     def test_an_answer_that_spells_out_who_the_developer_is_is_held_back(self) -> None:
-        reading = self.begin("SPELL", personal=("abinyz@example.com",))
+        reading = self.begin("SPELL", personal=("adalov@example.com",))
         list(reading.steps())
         self.assertIsNone(reading.answer())
         self.assertIn("gave away something about you", reading.problem)
