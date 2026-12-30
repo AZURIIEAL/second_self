@@ -42,8 +42,8 @@ Measured with Claude Code on 30 December 2026.
 
 | When | Tokens |
 | --- | --- |
-| Connecting: how you like to work, your current work, and what is open | about 500, once per session |
-| An agent asks `current_work` | about 2,000, only when it asks |
+| Connecting: how you like to work, your current work, and what is open | about 450, once per session |
+| An agent asks `current_work` | about 2,700, only when it asks |
 | For comparison: a new session before you type anything | about 41,000 |
 
 Second Self runs no AI model of its own, so reading and sorting your history costs nothing.

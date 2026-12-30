@@ -28,7 +28,7 @@ You have the last word: **Settled** on the page, or `second-self settled <id>`, 
 
 ## What it was measured on
 
-- **Unfinished work.** Before, it guessed from the chats alone and marked 41 pieces of work as unfinished. Git showed that 3 really were.
+- **Unfinished work.** Before, it guessed from the chats alone and marked 41 pieces of work as unfinished. Git showed that 3 really were, and 2 of those were being worked on at that moment.
 - **Open questions.** 11 of 52 chats ended with a question. 5 only asked to commit something that was committed since, and 6 are left.
 - **Your own commits.** It found 3. At first it also claimed 2 that an agent had made from a neighbouring project, so the rule was made stricter.
 - **Speaking up.** In an invented shop with one open question about login safety, agents brought it up in 4 of 4 answers where it mattered, and in 0 of 2 haikus. Asked about another file of the shop, they added it as a last line, 2 of 2 times.
