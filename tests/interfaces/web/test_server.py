@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import AbstractContextManager, closing
 from dataclasses import replace
 from http.client import HTTPConnection
 from pathlib import Path
@@ -13,15 +13,27 @@ from second_self.bootstrap import following, knowing, remembering, talking
 from second_self.conversation.domain.models.ids import RequestId, SessionId
 from second_self.conversation.domain.models.question import Question
 from second_self.conversation.domain.models.request import Request
+from second_self.interfaces.network.door import Door
+from second_self.interfaces.network.doorkeeper import Doorkeeper
 from second_self.interfaces.web.api import Api
 from second_self.interfaces.web.chat_api import ChatApi
 from second_self.interfaces.web.server import WebServer
+from second_self.interfaces.web.team_api import TeamApi
+from second_self.team.application.team_actions import TeamActions
 from second_self.work.infrastructure.sqlite.database import connect
 from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
 from tests.conversation.fakes import FakeAssistant
 from tests.work.samples import login, pay
 
 KEY = "the-key"
+
+
+def no_team() -> AbstractContextManager[TeamActions]:
+    raise AssertionError("Nothing here is about the team.")
+
+
+def no_door(port: int) -> Door:
+    raise AssertionError("Nothing here opens a door.")
 
 
 class WebServerTest(unittest.TestCase):
@@ -34,8 +46,10 @@ class WebServerTest(unittest.TestCase):
         SqliteTurnRepository(database).save([login(1), pay(2), pay(3)])
         work = following(database, Path(folder.name))
         self.claude = FakeAssistant()
-        chats = ChatApi(talking(work, Path(folder.name), self.claude))
-        self.server = WebServer(Api(work, remembering(work), knowing(database, work)), chats, 0, KEY)
+        self.api = Api(work, remembering(work), knowing(database, work))
+        self.chats = ChatApi(talking(work, Path(folder.name), self.claude))
+        self.team = TeamApi(no_team, Doorkeeper(no_team, no_door))
+        self.server = WebServer(self.api, self.chats, self.team, 0, KEY)
         self.folder = folder.name
         self.addCleanup(self.server.server_close)
         serving = Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
@@ -94,7 +108,7 @@ class WebServerTest(unittest.TestCase):
         self.assertEqual(self.change("settle", id="t1", settled="yes")[0], 400)
 
     def test_a_browser_may_ask_for_everything_at_once(self) -> None:
-        busy = WebServer(self.server.api, self.server.chats, 0, KEY)  # it listens, but has not begun to answer
+        busy = WebServer(self.api, self.chats, self.team, 0, KEY)  # it listens, but has not begun to answer
         self.addCleanup(busy.server_close)
         for _ in range(40):
             self.addCleanup(create_connection(("127.0.0.1", busy.server_port), timeout=0.5).close)

@@ -7,3 +7,7 @@ class WorkError(Exception):
 
 class NothingRemembered(WorkError):
     """No history has been read yet."""
+
+
+class NoSuchBranch(WorkError):
+    """The project has no branch with this name."""

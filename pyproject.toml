@@ -2,7 +2,7 @@
 name = "second-self"
 version = "0.4.0"
 description = "A memory of one developer and their work, for any AI agent to plug into"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = []
 
 [project.optional-dependencies]
@@ -23,7 +23,7 @@ where = ["src"]
 
 [tool.mypy]
 strict = true
-python_version = "3.11"
+python_version = "3.13"
 mypy_path = "src"
 files = ["src", "tests", "evaluation"]
 disallow_any_explicit = true

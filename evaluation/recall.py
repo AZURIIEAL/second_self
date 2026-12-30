@@ -11,7 +11,7 @@ import statistics
 from collections.abc import Sequence
 
 from second_self.bootstrap import database_file, open_work
-from second_self.memory.application.use_cases.search_memory import memories_of
+from second_self.memory.application.finding import memories_of
 from second_self.memory.domain.services.memory_search import MemorySearch
 from second_self.work.application.dto.thread_detail import ThreadDetail
 from second_self.work.infrastructure.sqlite.database import connect

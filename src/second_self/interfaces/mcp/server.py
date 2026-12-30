@@ -17,6 +17,7 @@ from second_self.interfaces.mcp.errors import (
 )
 from second_self.interfaces.mcp.models.request import Request
 from second_self.interfaces.mcp.models.tool import Tool
+from second_self.team.application.errors import TeamError
 from second_self.work.application.errors import WorkError
 
 _CURRENT: Final = "2026-07-28"  # every request names its version, and there is no opening handshake
@@ -26,6 +27,7 @@ _SERVER_KEY: Final = "io.modelcontextprotocol/serverInfo"
 _SERVER: Final = {"name": "second-self", "title": "Second Self", "version": "0.4.0"}
 _KEEP: Final = {"ttlMs": 3_600_000, "cacheScope": "public"}  # the tools are the same for everyone, for as long as it runs
 _PERSONAL: Final = {"ttlMs": 60_000, "cacheScope": "private"}  # what is known about the developer is theirs, and changes
+
 
 class McpServer:
     """Lets agents ask this memory, in the Model Context Protocol: one JSON message on each line."""
@@ -99,7 +101,7 @@ class McpServer:
             raise ProtocolError(INVALID_PARAMS, f"Unknown tool: {name}" if tool is None else "Arguments must be an object")
         try:
             return _say(tool.call(given))
-        except (WrongValue, WorkError, CharacterError) as error:
+        except (WrongValue, WorkError, CharacterError, TeamError) as error:
             return {**_say(str(error)), "isError": True}
         except Exception as error:  # one bad answer must not end the conversation
             traceback.print_exc(file=sys.stderr)

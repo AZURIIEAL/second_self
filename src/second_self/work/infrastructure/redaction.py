@@ -30,6 +30,12 @@ _ASSIGNED = re.compile(
 _DENSE = re.compile(r"(?<![\w/\\.-])(?=[\w+=-]*[a-z])(?=[\w+=-]*[A-Z])(?=[\w+=-]*\d)[\w+=-]{32,}(?![\w/\\.])")
 
 
+def redact_and_count(text: str) -> tuple[str, int]:
+    """Also how many were taken out this time."""
+    clean = redact(text)
+    return clean, clean.count(MASK) - text.count(MASK)
+
+
 def redact(text: str) -> str:
     for pattern in _WHOLE:
         text = pattern.sub(MASK, text)

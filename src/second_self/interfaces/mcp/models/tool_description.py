@@ -12,6 +12,7 @@ class ToolDescription:
     properties: Mapping[str, Mapping[str, object]]  # JSON Schema for each argument
     required: tuple[str, ...] = ()
     only_reads: bool = True
+    stays_here: bool = True  # False: it talks to other computers
 
     def as_json(self) -> dict[str, object]:
         return {
@@ -24,6 +25,10 @@ class ToolDescription:
                 "required": list(self.required),
                 "additionalProperties": False,
             },
-            # Nothing outside this machine is touched, and nothing is ever deleted.
-            "annotations": {"readOnlyHint": self.only_reads, "destructiveHint": False, "openWorldHint": False},
+            # Nothing is ever deleted.
+            "annotations": {
+                "readOnlyHint": self.only_reads,
+                "destructiveHint": False,
+                "openWorldHint": not self.stays_here,
+            },
         }
