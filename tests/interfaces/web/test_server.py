@@ -76,6 +76,7 @@ class WebServerTest(unittest.TestCase):
     def test_work_can_be_seen_and_changed(self) -> None:
         threads: list[dict[str, object]] = json.loads(self.visit("GET", "/api/work")[1])["threads"]
         self.assertEqual([(t["id"], t["messages"], t["quiet_for"]) for t in threads], [("t2", 2, 0), ("t1", 1, 2)])
+        self.assertEqual(json.loads(self.visit("GET", "/api/ties")[1]), {"ties": [], "files": []})
         self.assertEqual(self.change("rename", id="t1", name="The login")[0], 200)
         self.assertEqual(self.change("pin", id="t1", pinned=True)[0], 200)
         seen = json.loads(self.visit("GET", "/api/thread?id=t1")[1])

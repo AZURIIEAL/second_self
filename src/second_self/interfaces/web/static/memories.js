@@ -1,8 +1,9 @@
 /** Everything that is remembered: find a piece of work, and read what was said and done. */
 
-import { ago, clock, counted, day, editInPlace, el, icon, projectName, say } from "./dom.js";
+import { clock, counted, day, editInPlace, el, icon, projectName, say } from "./dom.js";
 import { markdown } from "./markdown.js";
 import { continueSession } from "./chat.js";
+import { LAYERS, inShort } from "./layers.js";
 import { ask, change } from "./server.js";
 
 /** @typedef {import("./types").State} State */
@@ -10,8 +11,7 @@ import { ask, change } from "./server.js";
 /** @typedef {import("./types").ThreadDetail} ThreadDetail */
 /** @typedef {import("./types").FoundWork} FoundWork */
 
-const NAMES = { active: "Active", recent: "Recent", archive: "Archive" };
-const LAYERS = [["", "All"], ...Object.entries(NAMES)];
+const TABS = [["", "All"], ...Object.entries(LAYERS)];
 
 /** @param {() => Promise<void>} refresh @returns {import("./types").View} */
 export function memoriesView(refresh) {
@@ -29,7 +29,7 @@ export function memoriesView(refresh) {
 
   const search = el("input", { type: "search", placeholder: "Search what you did", "aria-label": "Search what you did", input: () => void look() });
   const projects = el("select", { "aria-label": "Project", change: () => ((project = projects.value), list()) });
-  const layers = el("div", { class: "tabs" }, ...LAYERS.map(([value = "", name]) =>
+  const layers = el("div", { class: "tabs" }, ...TABS.map(([value = "", name]) =>
     el("button", { type: "button", "aria-pressed": String(value === layer), click: (event) => {
       layer = value;
       for (const tab of layers.children) tab.setAttribute("aria-pressed", String(tab === event.currentTarget));
@@ -67,7 +67,7 @@ export function memoriesView(refresh) {
     return el("a", { class: `row ${work.layer}`, href: `#/memories/${work.id}`, "aria-current": work.id === open ? "true" : undefined },
       el("i", { class: `dot ${work.layer}` }), el("span", { class: "name" }, work.name),
       why && why !== work.name && el("span", { class: "why" }, why),
-      el("span", { class: "meta" }, `${work.layer === "archive" ? "" : `${NAMES[work.layer]}, `}${projectName(work.project)}, ${counted(work.messages, "message")}, ${day(work.last_at)}`));
+      el("span", { class: "meta" }, `${work.layer === "archive" ? "" : `${LAYERS[work.layer]}, `}${projectName(work.project)}, ${counted(work.messages, "message")}, ${day(work.last_at)}`));
   }
 
   async function read() {
@@ -134,7 +134,7 @@ function conversation({ thread, exchanges }, act) {
     el("header", {},
       el("a", { class: "back", href: "#/memories" }, icon("back"), "All memories"),
       title,
-      el("p", { class: "meta" }, el("i", { class: `dot ${thread.layer}` }), `${NAMES[thread.layer]}, ${projectName(thread.project)}, ${counted(thread.messages, "message")}, last ${ago(thread.last_at)}${thread.unfinished ? ", not committed" : ""}`),
+      inShort(thread),
       el("div", { class: "actions" },
         last && el("button", { type: "button", class: "main", click: () => void continueSession(last.session) }, icon("ring"), "Continue in a chat"),
         el("button", { type: "button", click: () => void act("pin", { pinned: !thread.pinned }) }, icon("pin"), thread.pinned ? "Unpin" : "Keep active"),

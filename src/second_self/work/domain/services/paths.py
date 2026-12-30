@@ -8,5 +8,10 @@ def normalise_path(path: str) -> str:
     return re.sub(r"^/([a-zA-Z])/", r"\1:/", path).rstrip("/").lower()
 
 
+def is_complete(path: str) -> bool:
+    """Does it say where the file is, and not only what it is called?"""
+    return path.startswith("/") or path[1:3] == ":/"
+
+
 def is_within(path: str, folder: str) -> bool:
     return path == folder or path.startswith(folder + "/")

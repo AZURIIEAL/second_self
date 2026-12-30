@@ -20,6 +20,7 @@ class Api:
         self.questions: Mapping[str, Callable[[Given], object]] = {
             "agents": lambda given: work.see_agents.execute(),
             "work": self._all_work,
+            "ties": lambda given: work.see_ties.execute(),
             "sessions": lambda given: work.see_sessions.execute(),
             "open": lambda given: {"ends": work.see_open.execute(), "own_commits": work.see_own_commits.execute()},
             "thread": lambda given: work.show.execute(required_text(given, "id")),
