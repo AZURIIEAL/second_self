@@ -1,6 +1,6 @@
 # Second Self
 
-A memory of one developer and their work, for any AI agent to plug into. [PLAN.md](PLAN.md) holds the idea and the four stages. Read it before you design anything.
+A memory of one developer and their work, for any AI agent to plug into. [PLAN.md](PLAN.md) holds the idea and the five stages. Read it before you design anything.
 
 These are the rules for all code in this repository. If a rule gets in the way, say so and ask. Do not quietly work around it.
 
@@ -36,7 +36,7 @@ tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Stage 4 adds `direction/` beside these. Create it when that stage begins, not before.
+Stage 4 adds `conversation/` beside these, and stage 5 `direction/`. Create each when its stage begins, not before.
 
 ## Dependencies point inward
 

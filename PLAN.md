@@ -8,6 +8,8 @@ The agent that keeps this memory is called **Mnemosyne**, after the Greek goddes
 
 A new agent that connects to it already knows who it is working with, what is being built right now, what was decided and why. It does not need to be told again.
 
+It is also the place where the developer talks to their agents. The editor stays for the code; the conversation happens here, next to the memory.
+
 ## Why build it
 
 **Every new agent starts from zero.** Each session begins with the same explaining: what the project is, what was tried, what was decided, how the developer likes things done. The knowledge exists, but it is stuck in old chats that no agent reads.
@@ -27,6 +29,8 @@ Second Self is meant to fix all three: carry the context, keep it relevant, and 
 **Juggling.** You work on two or three things at once. Mnemosyne keeps them all close, and does not mix them up.
 
 **Remembering.** Weeks later you ask how that first feature worked. Mnemosyne finds it, including why it was done that way, and it is fresh again.
+
+**One place to talk.** You open Second Self, not a chat panel in the editor. Every project and every conversation is there, and each one starts out knowing you.
 
 **Being known.** You face a choice, and the agent already knows what you would probably pick. It also tells you when it thinks a different option is better.
 
@@ -82,9 +86,10 @@ Each stage is useful by itself, and each one has to work before the next begins.
 | **1. Follow the work** | Mnemosyne can tell your tasks apart, and see when you switch, juggle or drift | Replaying your past sessions, its picture of what you were doing matches what really happened |
 | **2. Remember** | Layers, search, and a way for agents to connect | A brand-new session correctly answers "what am I working on?", and finds something from weeks ago |
 | **3. Know you** | Your preferences and decisions, with the evidence for each | It predicts your choices better than an agent that knows nothing about you |
-| **4. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
+| **4. Talk** | A chat of its own, with your memory beside it, that replaces the one in your editor | Nine out of ten of your messages in a week are typed here |
+| **5. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
 
-How stage 4 will be built is in [STAGE-4.md](STAGE-4.md).
+How the next stages will be built is in [STAGE-4.md](STAGE-4.md) and [STAGE-5.md](STAGE-5.md).
 
 Stage 1 comes first because everything rests on it. If a message is filed under the wrong task, the wrong things are remembered, faded and learned.
 
