@@ -3,10 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title>Second Self</title>
     <link rel="icon" href="logo.svg">
+    <link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="talk.css">
     <link rel="stylesheet" href="chat.css">
+    <link rel="stylesheet" href="now.css">
+    <link rel="stylesheet" href="map.css">
+    <link rel="stylesheet" href="memories.css">
+    <link rel="stylesheet" href="developer.css">
     <script src="theme.js"></script>
     <script type="module" src="app.js"></script>
   </head>
@@ -15,7 +23,7 @@
       <a class="brand" href="#/chat"><img src="logo.svg" alt="" width="28" height="28"><span>Second Self</span></a>
       <div class="pages"></div>
       <button class="quiet" id="theme" type="button"></button>
-      <p class="local">Your memory stays on this computer. Only what you say in a chat goes to Claude.</p>
+      <p class="local" title="Your memory stays on this computer. Only what you say in a chat goes to Claude."><span>Your memory stays on this computer. Only what you say in a chat goes to Claude.</span></p>
     </nav>
     <main></main>
   </body>

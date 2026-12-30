@@ -30,6 +30,7 @@ _KINDS: Final = {
     ".js": "text/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
 }
 _Actions: TypeAlias = Mapping[str, Callable[[Given], object]]
 _PAGE: Final = files("second_self.interfaces.web") / "static"

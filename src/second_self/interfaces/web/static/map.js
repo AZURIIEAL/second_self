@@ -31,8 +31,8 @@ export class MemoryMap {
     );
     this.tip = el("div", { class: "tip", hidden: true });
     const legend = LAYERS.map(([layer, name]) => el("span", {}, el("i", { class: `dot ${layer}` }), name));
-    const agent = el("span", {}, el("i", { class: "dot agent" }), "An agent is here");
-    this.element = el("div", { class: "map" }, this.picture, this.tip, el("div", { class: "legend" }, ...legend, agent));
+    const agents = [el("span", {}, el("i", { class: "dot here" }), "An agent at work"), el("span", {}, el("i", { class: "dot here idle" }), "An agent, your turn")];
+    this.element = el("div", { class: "map" }, this.picture, this.tip, el("div", { class: "legend" }, ...legend, ...agents));
   }
 
   /** @param {State} state */
@@ -50,7 +50,7 @@ export class MemoryMap {
       ...(rings.length ? [svg("text", { y: -EDGE - 18, class: "scale", "text-anchor": "middle" }, "messages ago")] : []),
       ...(NARROW.matches ? [] : labels).map(({ project, x, y, side }) =>
         svg("a", { href: `#/memories?project=${encodeURIComponent(project)}`, class: "project" },
-          svg("text", { y, "text-anchor": side }, ...twoLines(projectName(project)).map((part, n) => svg("tspan", { x, dy: n * 14 }, part))))),
+          svg("text", { y, "text-anchor": side }, ...twoLines(projectName(project)).map((part, n) => svg("tspan", { x, dy: n * 17 }, part))))),
     );
     const there = new Set(dots.map((dot) => dot.thread.id));
     for (const [id, mark] of this.drawn) if (!there.has(id)) this.drawn.delete(id), mark.remove();
@@ -58,9 +58,9 @@ export class MemoryMap {
     this.agents.replaceChildren(...agents.flatMap((agent) => {
       const dot = dots.find(({ thread }) => thread.id === agent.thread);
       if (!dot) return [];
-      const ring = svg("circle", { r: dot.size + 6, class: "ring" });
-      const wave = agent.working && svg("circle", { r: dot.size + 6, class: "wave" });
-      return [svg("g", { class: "agent", transform: `translate(${dot.x} ${dot.y})` }, ring, wave)];
+      const r = dot.size + 7;
+      const rings = agent.working ? ["seat", "ring", "wave"] : ["open"];
+      return [svg("g", { class: "agent", transform: `translate(${dot.x} ${dot.y})` }, ...rings.map((name) => svg("circle", { r, class: name })))];
     }));
   }
 
@@ -102,19 +102,19 @@ export class MemoryMap {
   show(id) {
     for (const [other, mark] of this.drawn) mark.classList.toggle("shown", other === id);
     const dot = this.dots.find(({ thread }) => thread.id === id);
+    const matrix = this.picture.getScreenCTM();
     this.tip.hidden = !dot;
     this.picture.classList.toggle("can-open", Boolean(dot));
-    if (!dot) return;
+    if (!dot || !matrix) return;
     const { thread } = dot;
     const when = thread.quiet_for ? `${counted(thread.quiet_for, "message")} ago, ${day(thread.last_at)}` : "You are on this now";
     this.tip.replaceChildren(el("strong", {}, thread.name), el("span", {}, `${projectName(thread.project)}, ${counted(thread.messages, "message")}`), el("span", {}, when));
-    const frame = this.picture.getBoundingClientRect();
-    const scale = frame.width / (2 * this.width);
-    const left = (dot.x + this.width) * scale;
-    this.tip.style.left = `${Math.min(Math.max(left, 130), frame.width - 130)}px`;
-    this.tip.style.top = `${(dot.y + HEIGHT) * scale}px`;
+    const frame = this.element.getBoundingClientRect();
+    const at = new DOMPoint(dot.x, dot.y).matrixTransform(matrix);
+    this.tip.style.left = `${Math.min(Math.max(at.x - frame.left, 130), frame.width - 130)}px`;
+    this.tip.style.top = `${at.y - frame.top}px`;
     this.tip.classList.toggle("below", dot.y < -150);
-    this.tip.style.setProperty("--away", `${(dot.size + 10) * scale}px`);
+    this.tip.style.setProperty("--away", `${(dot.size + 10) * matrix.a}px`);
   }
 }
 

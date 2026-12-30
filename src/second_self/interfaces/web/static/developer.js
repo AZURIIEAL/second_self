@@ -42,19 +42,21 @@ export function developerView() {
   }
 
   /** @param {string} title @param {string} hint @param {KnownTrait[]} traits */
-  const group = (title, hint, traits) => [el("h2", {}, title), el("p", { class: "hint" }, hint), ...traits.map(card)];
+  const group = (title, hint, traits) => [el("section", {}, el("div", { class: "group" }, el("h2", {}, title), el("p", { class: "hint" }, hint)), ...traits.map(claim))];
 
-  /** @param {KnownTrait} trait */
-  function card(trait) {
+  /** What is said of you on one side, and your own words that prove it on the other. @param {KnownTrait} trait */
+  function claim(trait) {
     const statement = el("h3", {}, trait.statement);
     const reword = () => editInPlace(statement, "What is true of you", (text) => void judge("correct", { id: trait.id, statement: text }));
     const why = trait.confirmed ? "You agreed" : `Shown in ${counted(trait.occasions, "session")}`;
-    return el("article", { class: "card trait" }, statement,
-      el("ul", { class: "quotes" }, ...trait.evidence.map(({ at, quote }) => el("li", {}, el("q", {}, quote), el("time", {}, day(at))))),
-      el("div", { class: "actions" }, el("span", { class: "meta" }, why),
-        !trait.confirmed && el("button", { type: "button", click: () => void judge("agree", { id: trait.id }) }, icon("done"), "That is true"),
-        el("button", { type: "button", click: reword }, icon("rename"), "Reword"),
-        el("button", { type: "button", class: "danger", click: () => confirm(`Forget this, and never learn it again?\n\n${trait.statement}`) && void judge("reject", { id: trait.id }) }, "Not true")));
+    return el("article", { class: "trait" },
+      el("div", { class: "claim" }, statement,
+        el("div", { class: "actions" },
+          !trait.confirmed && el("button", { type: "button", click: () => void judge("agree", { id: trait.id }) }, icon("done"), "That is true"),
+          el("button", { type: "button", click: reword }, icon("rename"), "Reword"),
+          el("button", { type: "button", class: "danger", click: () => confirm(`Forget this, and never learn it again?\n\n${trait.statement}`) && void judge("reject", { id: trait.id }) }, icon("close"), "Not true"),
+          el("span", { class: "meta" }, why))),
+      el("ul", { class: "quotes" }, ...trait.evidence.map(({ at, quote }) => el("li", {}, el("q", {}, quote), el("time", {}, day(at))))));
   }
 
   return { element, update: () => void load() };

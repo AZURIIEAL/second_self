@@ -17,8 +17,9 @@ const PAGES = /** @type {const} */ ([["chat", "Chat"], ["now", "Now"], ["memorie
 
 const main = /** @type {HTMLElement} */ (document.querySelector("main"));
 const theme = /** @type {HTMLButtonElement} */ (document.querySelector("#theme"));
-const links = PAGES.map(([page, name]) => el("a", { href: `#/${page}` }, icon(page), name));
+const links = PAGES.map(([page, name]) => el("a", { href: `#/${page}` }, icon(page), el("span", {}, name)));
 document.querySelector(".pages")?.append(...links);
+document.querySelector(".local")?.prepend(icon("lock"));
 
 /** @type {State} */
 let state = { work: { current: null, threads: [] }, sessions: [], agents: [], chats: [], open: { ends: [], own_commits: [] } };
@@ -88,7 +89,7 @@ async function follow(read, every) {
 /** Every start of the program has its own key, so a page from before cannot be used any more. */
 function lockedOut() {
   view?.leave?.();
-  main.replaceChildren(el("div", { class: "empty" }, el("div", {},
+  main.replaceChildren(el("div", { class: "page locked" }, el("div", {},
     el("h1", {}, "This page is from an earlier start"),
     el("p", { class: "lead" }, "To keep other programs out, it only works when Second Self opens it. Run this:"),
     el("pre", {}, el("code", {}, "second-self ui")))));
@@ -97,7 +98,7 @@ function lockedOut() {
 function nameTheme() {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   const now = document.documentElement.dataset.theme ?? (dark ? "dark" : "light");
-  theme.replaceChildren(icon("theme"), now === "dark" ? "Light mode" : "Dark mode");
+  theme.replaceChildren(icon("theme"), el("span", {}, now === "dark" ? "Light mode" : "Dark mode"));
   return now;
 }
 theme.addEventListener("click", () => {

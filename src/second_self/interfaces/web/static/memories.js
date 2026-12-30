@@ -36,9 +36,9 @@ export function memoriesView(refresh) {
       list();
     } }, name)));
   const rows = el("div", { class: "rows" });
-  const detail = el("section", { class: "card detail" });
-  const element = el("div", { class: "page memories" },
-    el("section", { class: "card finder" }, el("h1", {}, "Memories"), el("label", { class: "search" }, icon("search"), search), layers, projects, rows), detail);
+  const detail = el("section", { class: "detail", "aria-label": "One piece of work" });
+  const element = el("div", { class: "page memories sheet" },
+    el("section", { class: "finder", "aria-label": "All work" }, el("h1", {}, "Memories"), el("label", { class: "search" }, icon("search"), search), layers, projects, rows), detail);
 
   async function look() {
     const question = search.value.trim();
@@ -64,7 +64,7 @@ export function memoriesView(refresh) {
 
   /** @param {{ id: string, name: string, project: string, layer: ThreadSummary["layer"], last_at: number, messages: number }} work @param {string} why */
   function row(work, why) {
-    return el("a", { class: "row", href: `#/memories/${work.id}`, "aria-current": work.id === open ? "true" : undefined },
+    return el("a", { class: `row ${work.layer}`, href: `#/memories/${work.id}`, "aria-current": work.id === open ? "true" : undefined },
       el("i", { class: `dot ${work.layer}` }), el("span", { class: "name" }, work.name),
       why && why !== work.name && el("span", { class: "why" }, why),
       el("span", { class: "meta" }, `${work.layer === "archive" ? "" : `${NAMES[work.layer]}, `}${projectName(work.project)}, ${counted(work.messages, "message")}, ${day(work.last_at)}`));
@@ -136,7 +136,7 @@ function conversation({ thread, exchanges }, act) {
       title,
       el("p", { class: "meta" }, el("i", { class: `dot ${thread.layer}` }), `${NAMES[thread.layer]}, ${projectName(thread.project)}, ${counted(thread.messages, "message")}, last ${ago(thread.last_at)}${thread.unfinished ? ", not committed" : ""}`),
       el("div", { class: "actions" },
-        last && el("button", { type: "button", click: () => void continueSession(last.session) }, icon("chat"), "Continue in a chat"),
+        last && el("button", { type: "button", class: "main", click: () => void continueSession(last.session) }, icon("ring"), "Continue in a chat"),
         el("button", { type: "button", click: () => void act("pin", { pinned: !thread.pinned }) }, icon("pin"), thread.pinned ? "Unpin" : "Keep active"),
         el("button", { type: "button", click: () => void act("finish") }, icon("done"), "Mark as done"),
         el("button", { type: "button", click: rename }, icon("rename"), "Rename"))),

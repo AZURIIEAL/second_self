@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T19:42:31+00:00",
+  "title": "Design System: Second Self",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "past": {
+        "role": "neutral",
+        "displayName": "Past",
+        "canonical": "#4f4f4f",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#656565",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field edge",
+        "canonical": "#8a8a8a",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong line",
+        "canonical": "#cfcfcf",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e6e6e6",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Pointed at",
+        "canonical": "#ececec",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#f2f2f2",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f0f0f0",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#111111",
+          "#2e2e2e",
+          "#4f4f4f",
+          "#656565",
+          "#8a8a8a",
+          "#a6a6a6",
+          "#cfcfcf",
+          "#fafafa"
+        ]
+      },
+      "live": {
+        "role": "secondary",
+        "displayName": "Live lime",
+        "canonical": "#a6c23f",
+        "tonalRamp": [
+          "#232a14",
+          "#435511",
+          "#6a8020",
+          "#8aa430",
+          "#a6c23f",
+          "#c3d98c",
+          "#dbe8b8",
+          "#edf2dc"
+        ]
+      },
+      "bad": {
+        "role": "tertiary",
+        "displayName": "Trouble",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#321c1a",
+          "#5e1a15",
+          "#8c271f",
+          "#b3261e",
+          "#d6564d",
+          "#f2938c",
+          "#f0a8a1",
+          "#f8e8e6"
+        ]
+      },
+      "added": {
+        "role": "tertiary",
+        "displayName": "Added",
+        "canonical": "#435511",
+        "tonalRamp": [
+          "#232a14",
+          "#435511",
+          "#6a8020",
+          "#8aa430",
+          "#a6c23f",
+          "#c3d98c",
+          "#dbe8b8",
+          "#edf2dc"
+        ]
+      },
+      "added-wash": {
+        "role": "tertiary",
+        "displayName": "Added wash",
+        "canonical": "#edf2dc",
+        "tonalRamp": [
+          "#232a14",
+          "#435511",
+          "#6a8020",
+          "#8aa430",
+          "#a6c23f",
+          "#c3d98c",
+          "#dbe8b8",
+          "#edf2dc"
+        ]
+      },
+      "taken": {
+        "role": "tertiary",
+        "displayName": "Taken away",
+        "canonical": "#8c271f",
+        "tonalRamp": [
+          "#321c1a",
+          "#5e1a15",
+          "#8c271f",
+          "#b3261e",
+          "#d6564d",
+          "#f2938c",
+          "#f0a8a1",
+          "#f8e8e6"
+        ]
+      },
+      "taken-wash": {
+        "role": "tertiary",
+        "displayName": "Taken away wash",
+        "canonical": "#f8e8e6",
+        "tonalRamp": [
+          "#321c1a",
+          "#5e1a15",
+          "#8c271f",
+          "#b3261e",
+          "#d6564d",
+          "#f2938c",
+          "#f0a8a1",
+          "#f8e8e6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Only New chat on the empty first page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The name of a page."
+      },
+      "headline-small": {
+        "displayName": "Small headline",
+        "purpose": "The name of a page on a phone, and above a list."
+      },
+      "title-large": {
+        "displayName": "Large title",
+        "purpose": "The name of one memory."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A section or a project."
+      },
+      "title-small": {
+        "displayName": "Small title",
+        "purpose": "A chat, a request, a claim about you."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Page names under their icons."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything that has no other role."
+      },
+      "answer": {
+        "displayName": "Answer",
+        "purpose": "What an agent said."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, lists to pick from, steps."
+      },
+      "detail": {
+        "displayName": "Detail",
+        "purpose": "Project, date, count."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code, diffs and output, without joined signs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-day",
+        "value": "0 1px 2px rgb(17 17 17 / 6%), 0 6px 16px -3px rgb(17 17 17 / 13%)",
+        "purpose": "The framed sheet and the map, by day."
+      },
+      {
+        "name": "sheet-night",
+        "value": "inset 0 1px rgb(255 255 255 / 7%)",
+        "purpose": "The same by night: the upper edge catches the light."
+      },
+      {
+        "name": "lift",
+        "value": "0 12px 32px -12px rgb(17 17 17 / 28%)",
+        "purpose": "An open list, the tip on the map, a short note."
+      }
+    ],
+    "motion": [
+      {
+        "name": "quick",
+        "value": "150ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Pointing at and pressing something."
+      },
+      {
+        "name": "turn",
+        "value": "2.4s linear infinite",
+        "purpose": "The ring of an agent at work."
+      },
+      {
+        "name": "drift",
+        "value": "900ms cubic-bezier(.3, .7, .2, 1)",
+        "purpose": "A dot on the map that moves outwards."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "820px"
+      },
+      {
+        "name": "rail",
+        "value": "1180px"
+      },
+      {
+        "name": "one-column",
+        "value": "1439px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Main button",
+      "kind": "button",
+      "refersTo": "button-main",
+      "description": "What to do next. One in each area; with the ring when it starts an agent.",
+      "html": "<button class=\"ds-main\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5\" fill=\"none\" stroke=\"#a6c23f\" stroke-width=\"1.8\"/></svg>New chat</button>",
+      "css": ".ds-main{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:5px 14px;border-radius:8px;font:500 14px/1.3 Figtree, 'Segoe UI', system-ui, sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms;border:1px solid #111111;background:#111111;color:#fafafa}.ds-main:hover,.ds-main:active{background:#363636}.ds-main:focus-visible{outline:2px solid #111111;outline-offset:2px}.ds-main:disabled{border-color:transparent;background:#ececec;color:#656565}"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "What else you could do.",
+      "html": "<button class=\"ds-button\">Rename</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:5px 14px;border-radius:8px;font:500 14px/1.3 Figtree, 'Segoe UI', system-ui, sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms;border:1px solid #cfcfcf;background:transparent;color:#111111}.ds-button:hover{border-color:#111111}.ds-button:active{background:#ececec}.ds-button:focus-visible{outline:2px solid #111111;outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Something to type in, with a darker edge than a button.",
+      "html": "<input class=\"ds-field\" placeholder=\"What should it do instead?\">",
+      "css": ".ds-field{min-height:36px;padding:6px 11px;border:1px solid #8a8a8a;border-radius:8px;background:#fafafa;color:#111111;font:400 14px/1.55 Figtree, 'Segoe UI', system-ui, sans-serif}.ds-field::placeholder{color:#656565}.ds-field:focus-visible{border-color:#111111;outline:1px solid #111111}"
+    },
+    {
+      "name": "Page name",
+      "kind": "nav",
+      "description": "A page in the side column; the current one has a plate.",
+      "html": "<a class=\"ds-page\" href=\"#\" aria-current=\"page\">Now</a>",
+      "css": ".ds-page{display:block;padding:9px 12px;border-radius:8px;color:#656565;text-decoration:none;font:400 15px/1.55 Figtree, 'Segoe UI', system-ui, sans-serif}.ds-page:hover,.ds-page[aria-current]{background:#ececec;color:#111111}.ds-page[aria-current]{font-weight:500}.ds-page:focus-visible{outline:2px solid #111111;outline-offset:2px}"
+    },
+    {
+      "name": "Agent at work",
+      "kind": "custom",
+      "description": "The signature: a dark disc with a turning lime ring, with its word beside it.",
+      "html": "<span class=\"ds-agent\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"9\" fill=\"#111111\"/><circle class=\"ds-ring\" cx=\"9\" cy=\"9\" r=\"4.4\" pathLength=\"100\" fill=\"none\" stroke=\"#a6c23f\" stroke-width=\"2.1\" stroke-dasharray=\"74 26\" stroke-linecap=\"round\"/></svg>Working</span>",
+      "css": ".ds-agent{display:inline-flex;align-items:center;gap:10px;color:#111111;font:500 13px/1.55 Figtree, 'Segoe UI', system-ui, sans-serif}.ds-ring{transform-origin:9px 9px;animation:ds-turn 2.4s linear infinite}@keyframes ds-turn{to{rotate:1turn}}@media (prefers-reduced-motion:reduce){.ds-ring{animation:none;stroke-dasharray:none}}"
+    },
+    {
+      "name": "What you said",
+      "kind": "custom",
+      "refersTo": "said",
+      "description": "Your words are a solid plate, an answer has no frame.",
+      "html": "<p class=\"ds-said\">fix the stop button</p>",
+      "css": ".ds-said{width:fit-content;max-width:620px;margin:0;padding:10px 16px;border-radius:12px;background:#111111;color:#fafafa;font:400 15px/1.55 Figtree, 'Segoe UI', system-ui, sans-serif}"
+    },
+    {
+      "name": "Row",
+      "kind": "custom",
+      "refersTo": "row-current",
+      "description": "A piece of work or a chat in a list.",
+      "html": "<a class=\"ds-row\" href=\"#\"><b>Limit the calls</b><span>rhea, 27 Dec</span></a>",
+      "css": ".ds-row{display:grid;gap:1px;padding:8px 10px;border-radius:8px;color:#111111;text-decoration:none;font:400 13px/1.55 Figtree, 'Segoe UI', system-ui, sans-serif}.ds-row b{font-size:14.5px;font-weight:500}.ds-row span{color:#656565}.ds-row:hover{background:#f2f2f2}.ds-row:focus-visible{outline:2px solid #111111;outline-offset:2px;outline-offset:-2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Attention, in grey",
+    "overview": "Work you are on is black, and it greys as you move away from it. The neutral scale is not a mood here, it is the memory itself: in a list, on the map and in the weight of a name you see how close something is before you read its date.\n\nOn top of that scale sits one mark, an open lime ring, and it stands for an agent. Where it turns, an agent is at work. The rest is quiet on purpose: a softly lit ground, one framed sheet, hairlines, and solid black for the thing that is yours to do.\n\nThe developer chose the look themselves: Impeccable's world \"Digital design canon, monochrome product marketing\". From it come the greys, the lime, the tight geometric letters, the hairlines and the framed sheet. What belongs to marketing stayed out: no slogans, no numbers for show, no logos of customers, no tilted screens.",
+    "keyCharacteristics": [
+      "One neutral scale from #fafafa to #111111, and every step has a job.",
+      "One accent, used as a ring and never as text.",
+      "States differ in shape and in word, not only in colour.",
+      "One sheet split by hairlines. No cards inside cards.",
+      "Nothing moves when a page opens. Only what is happening moves."
+    ],
+    "rules": [
+      {
+        "name": "The Distance Rule",
+        "body": "How dark something is says how close it is. Never make a name grey for decoration, and never make old work black to fill a page.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ring Rule",
+        "body": "Lime means an agent. It turns where one is at work, and stands still on a button that starts one. It is never a text colour, a background or a decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Solid Rule",
+        "body": "Solid black is yours to do or yours to say. One main button in each area.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Weights Rule",
+        "body": "600 for headings and what is active, 500 for what you can press and what is recent, 400 for everything else.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** say every state in a word as well as a mark.",
+      "**Do** keep text at 4.5:1 and marks at 3:1 or better, by day and by night.",
+      "**Do** let long text wrap, or show that it goes on.",
+      "**Do** keep movement to 150ms for a touch, and to the ring and the drifting dots for the rest. With reduced motion nothing turns."
+    ],
+    "donts": [
+      "**Don't** use lime for text, for a logo or for decoration.",
+      "**Don't** add a second accent. Red is for trouble, and olive and brick are for diffs.",
+      "**Don't** put a card in a card. Use a hairline.",
+      "**Don't** animate anything in when a page opens or while an answer is written.",
+      "**Don't** put slogans, invented numbers or praise on the page."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "7e4dfc6d77e3fa0226ee9c4eee6934fe11170033f08a0b08faf9e5f6fe169fc1"
+  }
+}

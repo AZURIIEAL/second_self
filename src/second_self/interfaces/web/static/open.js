@@ -1,6 +1,6 @@
 /** What was left open: questions nobody answered, changes nobody committed, tests that fail. */
 
-import { ago, counted, el, projectName, say } from "./dom.js";
+import { ago, counted, el, icon, projectName, say } from "./dom.js";
 import { change } from "./server.js";
 
 /** @typedef {import("./types").State} State */
@@ -13,7 +13,7 @@ const FILES = 4;
 export function openCard(refresh) {
   const rows = el("ul", { class: "ends" });
   const more = el("button", { class: "more", type: "button", click: () => { all = !all; draw(); } });
-  const element = el("section", { class: "card open" }, el("h2", {}, "Left open"), rows, more);
+  const element = el("section", { class: "open" }, el("h2", {}, "Left open"), rows, more);
   let all = false;
   /** @type {OpenEnd[]} */
   let ends = [];
@@ -46,6 +46,7 @@ export function openCard(refresh) {
   /** @param {OpenEnd} end */
   const row = (end) =>
     el("li", {},
+      icon(end.kind),
       el("div", { class: "what" }, ...inWords(end), el("p", { class: "meta" }, `${projectName(end.project)}, ${ago(end.at)}`)),
       el("div", { class: "actions" },
         end.thread && el("a", { href: `#/memories/${end.thread}` }, "Read"),

@@ -38,25 +38,31 @@ function fill(element, properties, children) {
 }
 
 const DRAWINGS = {
-  chat: "M4 5h16v11H11l-4.5 4v-4H4Z",
-  add: "M12 5v14M5 12h14",
-  stop: "M7 7h10v10H7Z",
-  close: "M6 6l12 12M18 6 6 18",
-  send: "M12 19V5M6 11l6-6 6 6",
-  now: "M12 12h.01M12 7a5 5 0 1 0 5 5M12 2.5A9.5 9.5 0 1 0 21.5 12",
-  memories: "M4 6h16M4 12h16M4 18h10",
-  you: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",
+  chat: "M4 5.5h16v11h-8.5L7 20.5v-4H4Z",
+  now: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3 2",
+  memories: "M12 3.5 3.5 8l8.5 4.5L20.5 8ZM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5",
+  you: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0Z",
   search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM20 20l-4.8-4.8",
   theme: "M12 3a9 9 0 1 0 0 18ZM12 3a9 9 0 0 1 0 18",
+  lock: "M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   pin: "M9 4h6l-1 6 3 3H7l3-3-1-6ZM12 13v7",
   done: "M5 12.5l4.5 4.5L19 7.5",
+  stop: "M7 7h10v10H7Z",
+  close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  send: "M12 19V5M6 11l6-6 6 6",
   rename: "M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19 4 20ZM13.5 7l3.5 3.5",
   back: "M14.5 5.5 8 12l6.5 6.5",
+  arrow: "M4.5 12h15M13.5 6l6 6-6 6",
+  unfold: "M9 6l6 6-6 6",
+  ring: "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z",
+  question: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1.8-1.1 1.7M12 16.6v.01",
+  changes: "M6 3.5h8l4.5 4.5v12.5H6ZM12 9v5M9.5 11.5h5M9.5 17h5",
+  tests: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9 9l6 6M15 9l-6 6",
 };
 
 /** @param {keyof typeof DRAWINGS} name */
 export function icon(name) {
-  return svg("svg", { viewBox: "0 0 24 24", class: "icon", "aria-hidden": "true" }, svg("path", { d: DRAWINGS[name] }));
+  return svg("svg", { viewBox: "0 0 24 24", class: `icon i-${name}`, "aria-hidden": "true" }, svg("path", { d: DRAWINGS[name] }));
 }
 
 /** The name of the folder, which is what a project is called. @param {string} path */
@@ -105,7 +111,7 @@ export function counted(count, one) {
  */
 export function editInPlace(line, label, save) {
   const field = el("input", { value: line.textContent ?? "", "aria-label": label, maxlength: 300 });
-  const form = el("form", { class: "rename" }, field, el("button", { type: "submit" }, "Save"));
+  const form = el("form", { class: "rename" }, field, el("button", { type: "submit", class: "main" }, "Save"));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = field.value.trim();

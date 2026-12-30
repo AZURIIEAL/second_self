@@ -1,7 +1,8 @@
 /** Show one entry of a conversation. */
 
-import { el } from "./dom.js";
+import { el, icon } from "./dom.js";
 import { markdown } from "./markdown.js";
+import { stepMark } from "./states.js";
 
 /** @typedef {import("./types").ChatEntry} ChatEntry */
 /** @typedef {import("./types").ChatQuestion} ChatQuestion */
@@ -28,9 +29,11 @@ export function entryElement(entry, act) {
 /** @param {ChatEntry} entry */
 function step(entry) {
   const state = /** @type {keyof typeof ENDED} */ (entry.state);
-  const line = [el("i", { class: `mark ${state}`, role: "img", "aria-label": ENDED[state] }), el("span", { class: "name" }, entry.title), ...counts(entry)];
+  // A step that is done says so with its mark alone. The others are worth a word.
+  const how = el("span", { class: state === "done" ? "unseen" : `how ${state}` }, ENDED[state]);
+  const line = [stepMark(state), el("span", { class: "name" }, entry.title), ...counts(entry), how];
   const more = [entry.detail && el("pre", {}, el("code", {}, entry.detail)), entry.lines.length > 0 && diff(entry.lines), entry.output && el("pre", { class: "output" }, el("code", {}, entry.output))];
-  const inside = more.some(Boolean) ? el("details", {}, el("summary", {}, ...line), ...more) : el("div", { class: "plain" }, ...line);
+  const inside = more.some(Boolean) ? el("details", {}, el("summary", {}, ...line, icon("unfold")), ...more) : el("div", { class: "plain" }, ...line);
   return el("li", { class: "step" }, inside);
 }
 

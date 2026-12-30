@@ -4,12 +4,12 @@ import { composer, modePicker, usualMode } from "./composer.js";
 import { conversationView } from "./conversation.js";
 import { day, el, icon, projectName, say } from "./dom.js";
 import { change } from "./server.js";
+import { NAMES, agentMark } from "./states.js";
 
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./types").ChatSummary} ChatSummary */
 /** @typedef {import("./types").SessionSummary} SessionSummary */
 
-const STATES = { idle: "Your turn", working: "Working", waiting: "Needs you" };
 const SHOWN = 40; // earlier chats; the rest can be found by typing
 const OTHER = "other";
 
@@ -26,11 +26,11 @@ export function chatView() {
 
   const find = el("input", { type: "search", placeholder: "Find a chat", "aria-label": "Find a chat", input: () => list() });
   const rows = el("div", { class: "rows" });
-  const pane = el("section", { class: "card chat", "aria-label": "Conversation" });
+  const pane = el("section", { class: "chat", "aria-label": "Conversation" });
   const start = newChat();
-  const element = el("div", { class: "page chats" },
-    el("section", { class: "card finder", "aria-label": "Chats" },
-      el("a", { class: "new", href: "#/chat" }, icon("add"), "New chat"),
+  const element = el("div", { class: "page chats sheet" },
+    el("section", { class: "finder", "aria-label": "Chats" },
+      el("a", { class: "button main", href: "#/chat" }, icon("ring"), "New chat"),
       el("label", { class: "search" }, icon("search"), find),
       rows),
     pane);
@@ -53,15 +53,15 @@ export function chatView() {
 
   /** @param {ChatSummary} chat */
   function openRow(chat) {
-    return el("a", { class: "row", href: `#/chat/${chat.id}`, "aria-current": chat.id === open ? "true" : undefined },
-      el("i", { class: `dot ${chat.state}` }), el("span", { class: "name" }, chat.name),
-      el("span", { class: "meta" }, `${STATES[chat.state]}, ${projectName(chat.folder)}`));
+    return el("a", { class: `row ${chat.state}`, href: `#/chat/${chat.id}`, "aria-current": chat.id === open ? "true" : undefined },
+      agentMark(chat.state), el("span", { class: "name" }, chat.name),
+      el("span", { class: "meta" }, el("strong", {}, NAMES[chat.state]), `, ${projectName(chat.folder)}`));
   }
 
   /** @param {SessionSummary} session */
   function earlierRow(session) {
-    return el("button", { type: "button", class: "row", click: () => void continueSession(session.id) },
-      el("i", { class: "dot none" }), el("span", { class: "name" }, session.name),
+    return el("button", { type: "button", class: "row earlier", click: () => void continueSession(session.id) },
+      el("span", { class: "name" }, session.name),
       el("span", { class: "meta" }, `${projectName(session.project)}, ${day(session.last_at)}`));
   }
 

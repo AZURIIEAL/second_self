@@ -4,11 +4,13 @@ import { composer, modePicker } from "./composer.js";
 import { el, icon, projectName, say } from "./dom.js";
 import { entryElement } from "./entries.js";
 import { Refused, ask, change } from "./server.js";
+import { NAMES, agentMark } from "./states.js";
 
 /** @typedef {import("./types").ChatNews} ChatNews */
 /** @typedef {import("./types").ChatSummary} ChatSummary */
 
 const BREATH = 80; // milliseconds between two looks: an answer that is being written changes all the time
+const BUSY = { idle: "", working: "Claude is working", waiting: "Claude waits for your answer" };
 const NEAR = 80; // pixels from the end that still count as reading along
 /** What was typed in a chat but not sent. @type {Map<string, string>} */
 const drafts = new Map();
@@ -61,13 +63,13 @@ export function conversationView(id, told) {
       shown.set(entry.number, now);
     }
     title.textContent = chat.name;
-    meta.textContent = projectName(chat.folder);
+    const how = `, ${projectName(chat.folder)}`;
+    if (meta.textContent !== NAMES[chat.state] + how) meta.replaceChildren(el("strong", {}, NAMES[chat.state]), how);
     meta.title = chat.folder;
     if (document.activeElement !== mode) mode.value = chat.mode;
     stop.hidden = chat.state === "idle";
     told(chat);
-    busy.classList.toggle("waits", chat.state === "waiting");
-    busy.textContent = chat.state === "working" ? "Claude is working" : chat.state === "waiting" ? "Claude waits for your answer" : "";
+    if (busy.textContent !== BUSY[chat.state]) busy.replaceChildren(...(chat.state === "idle" ? [] : [agentMark(chat.state), BUSY[chat.state]]));
     if (atEnd) scroll.scrollTop = scroll.scrollHeight;
   }
 

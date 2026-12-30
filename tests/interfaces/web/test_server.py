@@ -61,6 +61,13 @@ class WebServerTest(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn(sign, body)
 
+    def test_the_letters_are_sent_as_a_font(self) -> None:
+        with closing(HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)) as connection:
+            connection.request("GET", "/figtree.woff2", headers={"Host": self.host})
+            answer = connection.getresponse()
+            self.assertEqual((answer.status, answer.getheader("Content-Type")), (200, "font/woff2"))
+            self.assertEqual(answer.read()[:4], b"wOF2")
+
     def test_nothing_else_on_the_disk_is_served(self) -> None:
         for path in ("/../server.py", "/..%2fserver.py", "/types.d.ts", "/jsconfig.json", "/nothing", "/api/nothing"):
             with self.subTest(path):

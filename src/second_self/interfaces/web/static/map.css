@@ -1,0 +1,30 @@
+/* The map of memory. Ink is what you are on, and it pales towards the edge. */
+.map { position: relative; margin-top: 6px; }
+.map svg { display: block; width: 100%; height: auto; max-height: min(70vh, 620px); }
+.map svg.can-open { cursor: pointer; }
+.map .ring { fill: none; stroke: var(--line-2); }
+.map .ring.edge { stroke-dasharray: 2 5; stroke: var(--far); }
+.map .scale { font-size: 16.5px; fill: var(--muted); paint-order: stroke; stroke: var(--sheet); stroke-width: 7px; font-variant-numeric: tabular-nums; }
+.map .project { text-decoration: none; }
+.map .project text { font-size: 16.5px; fill: var(--ink); }
+.map .project:hover text { text-decoration: underline; }
+.memory circle { fill: var(--far); stroke: var(--sheet); stroke-width: 2; transition: fill .4s; }
+g.memory { transition: transform .9s cubic-bezier(.3, .7, .2, 1); }
+.memory.recent circle { fill: var(--muted); }
+.memory.active circle { fill: var(--ink); }
+.memory.shown circle { stroke: var(--ink); stroke-width: 3; }
+.map .agent { pointer-events: none; }
+.map .agent circle { fill: none; transform-origin: 0 0; }
+.map .agent .seat { stroke: var(--seat); stroke-width: 7; }
+.map .agent .ring { stroke: var(--live); stroke-width: 3.5; }
+.map .agent .open { stroke: var(--ink); stroke-width: 2.6; }
+.map .agent .wave { stroke: var(--live); stroke-width: 2.5; animation: wave 2.4s ease-out infinite; }
+@keyframes wave { from { scale: 1.1; opacity: .9; } to { scale: 2.5; opacity: 0; } }
+.tip { position: absolute; z-index: 2; display: grid; gap: 1px; width: max-content; max-width: 270px; padding: 10px 14px; border-radius: 10px; background: var(--solid); color: var(--on-solid); font-size: 13px; pointer-events: none; transform: translate(-50%, calc(-100% - var(--away))); box-shadow: var(--lift); }
+.tip.below { transform: translate(-50%, var(--away)); }
+.tip strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tip span { opacity: .78; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-top: 12px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .map .scale { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .map .agent .wave { display: none; } }

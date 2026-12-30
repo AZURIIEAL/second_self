@@ -57,7 +57,7 @@ second-self ui
 This opens a page in your browser, and runs until you stop it with Ctrl+C. Run it again to open the page once more.
 
 - **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
-- **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. **Left open** lists questions you never answered, changes nobody committed and tests that fail. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A blue ring marks where an agent is.
+- **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. **Left open** lists questions you never answered, changes nobody committed and tests that fail. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A lime ring marks an agent at work, and a black ring one that waits for you.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
 

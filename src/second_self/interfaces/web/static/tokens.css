@@ -1,0 +1,47 @@
+/*
+ * One neutral scale and one accent. How warm work is shows as how dark it is, so grey has a
+ * job here. Lime only ever means that an agent is at work, and is a mark, never text. Red is
+ * for what failed or is taken away. Each colour is given twice: by day, by night.
+ */
+@font-face { font-family: Figtree; src: url("figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --sheet: light-dark(#fafafa, #181818);
+  --edge: light-dark(#f0f0f0, #0c0c0c);
+  --quiet: light-dark(#f2f2f2, #222222);
+  --hover: light-dark(#ececec, #2a2a2a);
+  --line: light-dark(#e6e6e6, #2e2e2e);
+  --line-2: light-dark(#cfcfcf, #474747);
+  --field: light-dark(#8a8a8a, #757575);
+  --far: light-dark(#8a8a8a, #707070);
+  --muted: light-dark(#656565, #a6a6a6);
+  --past: light-dark(#4f4f4f, #bdbdbd);
+  --ink: light-dark(#111111, #f2f2f2);
+
+  /* What is yours to do, and what you said. */
+  --solid: light-dark(#111111, #fafafa);
+  --on-solid: light-dark(#fafafa, #111111);
+  --said: light-dark(#111111, #dedede);
+  --on-said: light-dark(#fafafa, #111111);
+
+  --live: #a6c23f;
+  --live-on-solid: light-dark(#a6c23f, #6a8020);
+  --seat: light-dark(#111111, #3d3d3d);
+
+  --bad: light-dark(#b3261e, #f2938c);
+  --taken: light-dark(#8c271f, #f0a8a1);
+  --taken-wash: light-dark(#f8e8e6, #321c1a);
+  --added: light-dark(#435511, #c3d98c);
+  --added-wash: light-dark(#edf2dc, #232a14);
+
+  /* Light comes from above: by day the sheet throws a shadow, by night its upper edge catches it. */
+  --shadow: 0 1px 2px light-dark(rgb(17 17 17 / 6%), transparent), 0 6px 16px -3px light-dark(rgb(17 17 17 / 13%), transparent), inset 0 1px light-dark(transparent, rgb(255 255 255 / 7%));
+  --lift: 0 12px 32px -12px light-dark(rgb(17 17 17 / 28%), rgb(0 0 0 / 80%));
+
+  --text: Figtree, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --code: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  --quick: 150ms cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
