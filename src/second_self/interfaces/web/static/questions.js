@@ -120,24 +120,31 @@ export function stopButton(line, refresh) {
   return el("button", { type: "button", click: () => void act("team/stop", { id: line.id }, refresh) }, icon("stop"), "Stop");
 }
 
-/** What the agent prepared can be changed before it goes out. @param {LogLine} line @param {Refresh} refresh */
+/** What the agent prepared can go out as it is, or changed. @param {LogLine} line @param {Refresh} refresh */
 function answerForm(line, refresh) {
-  const ready = line.state === "prepared";
-  return writing(ready ? "Your answer" : `Tell ${line.person}'s agent yourself`, ready ? line.answer : "", "Send",
-    (text) => act("team/send", { id: line.id, text }, refresh),
-    el("button", { type: "button", click: () => void act("team/decline", { id: line.id }, refresh) }, "Do not answer"));
+  const decline = () => el("button", { type: "button", click: () => void act("team/decline", { id: line.id }, refresh) }, "Do not answer");
+  const send = (/** @type {string} */ text) => act("team/send", { id: line.id, text }, refresh);
+  if (line.state === "unsure") return writing(`Tell ${line.person}'s agent yourself`, "", "Send", send, decline());
+  const form = writing("Your answer", line.answer, "Send", send, decline());
+  form.hidden = true;
+  const ready = el("div", { class: "actions" },
+    el("button", { type: "button", class: "main", click: () => void send(line.answer) }, "Send it"),
+    el("button", { type: "button", click: () => reveal(form, ready) }, "Change it first"), decline());
+  return el("div", {}, ready, form);
 }
 
 /** @param {LogLine} line @param {Refresh} refresh */
 function correctionForm(line, refresh) {
   const form = writing("What is right?", "", "Send", (text) => act("team/correct", { id: line.id, text }, refresh));
   form.hidden = true;
-  const start = el("button", { type: "button", class: "plain", click: () => {
-    form.hidden = false;
-    start.hidden = true;
-    form.querySelector("textarea")?.focus();
-  } }, "That was wrong");
-  return el("div", { class: "wrong" }, start, form);
+  const start = el("button", { type: "button", class: "plain", click: () => reveal(form, start) }, "That was wrong");
+  return el("div", {}, start, form);
+}
+
+/** @param {HTMLElement} form @param {HTMLElement} instead what it takes the place of */
+function reveal(form, instead) {
+  [form.hidden, instead.hidden] = [false, true];
+  form.querySelector("textarea")?.focus();
 }
 
 /** @param {string} label @param {string} text @param {string} name @param {(text: string) => Promise<boolean>} send @param {...HTMLElement} others */

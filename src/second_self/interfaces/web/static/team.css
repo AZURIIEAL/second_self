@@ -102,7 +102,12 @@
 
 @media (max-width: 1439px) { .team .areas > * { order: 0; } .team .areas > div { display: grid; } }
 @media (max-width: 1180px) {
+  /* In one column the locks come before the log, which can be long. */
   .team .areas { grid-template-columns: minmax(0, 1fr); }
+  .team .areas > div { display: contents; }
+  .team .areas > div > section { order: 0; }
+  .team .areas .history { order: 1; }
+  .team .areas > div > section:last-child { order: 2; }
   .team .locks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); column-gap: 44px; }
   .limits { max-width: 380px; }
   .pages a { position: relative; }
