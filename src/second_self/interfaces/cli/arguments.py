@@ -35,6 +35,8 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sync", help="read new history")
     commands.add_parser("now", help="what am I working on?")
+    commands.add_parser("open", help="what did I leave open?")
+    commands.add_parser("settled", help="this question needs no answer any more").add_argument("message")
     commands.add_parser("context", help="what an agent is told when it starts")
     commands.add_parser("search", help="find past work").add_argument("words", nargs="+")
     commands.add_parser("me", help="what is known about you, and why")

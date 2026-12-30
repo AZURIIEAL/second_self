@@ -22,12 +22,14 @@ class Api:
         self.questions: Mapping[str, Callable[[Given], object]] = {
             "agents": lambda given: work.see_agents.execute(),
             "work": self._all_work,
+            "open": lambda given: {"ends": work.see_open.execute(), "own_commits": work.see_own_commits.execute()},
             "thread": lambda given: work.show.execute(required_text(given, "id")),
             "search": lambda given: memory.search.execute(required_text(given, "question")),
             "developer": lambda given: character.know.execute(only_earned=False),
         }
         self.changes: Mapping[str, Callable[[Given], object]] = {
             "pin": self._pin,
+            "settle": lambda given: work.settle.execute(required_text(given, "id"), _yes_or_no(given, "settled")),
             "finish": lambda given: work.finish.execute(required_text(given, "id")),
             "rename": lambda given: work.rename.execute(required_text(given, "id"), required_text(given, "name")),
             "agree": lambda given: character.confirm.execute(required_text(given, "id")),
@@ -38,7 +40,7 @@ class Api:
         }
 
     def _all_work(self, given: Given) -> object:
-        self._work.sync.execute()
+        self._work.catch_up.execute()
         try:
             return {
                 "current": self._work.see_current.execute().current.id,
@@ -48,8 +50,12 @@ class Api:
             return {"current": None, "threads": []}
 
     def _pin(self, given: Given) -> object:
-        pinned = given.get("pinned")
-        if not isinstance(pinned, bool):
-            raise WrongValue("'pinned' has to be true or false.")
-        self._work.pin.execute(required_text(given, "id"), pinned=pinned)
+        self._work.pin.execute(required_text(given, "id"), pinned=_yes_or_no(given, "pinned"))
         return None
+
+
+def _yes_or_no(given: Given, name: str) -> bool:
+    value = given.get(name)
+    if not isinstance(value, bool):
+        raise WrongValue(f"'{name}' has to be true or false.")
+    return value

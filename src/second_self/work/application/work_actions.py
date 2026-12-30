@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from second_self.work.application.use_cases.catch_up import CatchUp
 from second_self.work.application.use_cases.find_said import FindSaid
 from second_self.work.application.use_cases.finish_thread import FinishThread
 from second_self.work.application.use_cases.list_threads import ListThreads
@@ -12,6 +13,9 @@ from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
+from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
+from second_self.work.application.use_cases.settle_question import SettleQuestion
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 
@@ -21,8 +25,12 @@ class WorkActions:
     """Everything that can be asked about work. Each way in, such as the command line, gets this."""
 
     sync: SyncHistory
+    catch_up: CatchUp
     see_current: SeeCurrentWork
     see_agents: SeeAgents
+    see_open: SeeOpenEnds
+    see_own_commits: SeeOwnCommits
+    settle: SettleQuestion
     list_threads: ListThreads
     read_threads: ReadThreads
     show: ShowThread

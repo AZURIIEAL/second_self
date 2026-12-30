@@ -23,6 +23,7 @@ from tests.work.memory import (
     MemoryMarks,
     MemoryMoves,
     MemoryRevisits,
+    MemorySavePoints,
     MemoryTurns,
 )
 from tests.work.samples import PAY, login, pay, turn
@@ -35,7 +36,7 @@ class UseCasesTest(unittest.TestCase):
         self.turns = MemoryTurns([login(1), login(2), pay(3), pay(4)])
         self.corrections, self.marks, self.moves = MemoryCorrections(), MemoryMarks(), MemoryMoves()
         self.revisits = MemoryRevisits()
-        self.pictures = PictureReader(self.turns, self.corrections, self.marks, self.moves, self.revisits)
+        self.pictures = PictureReader(self.turns, self.corrections, self.marks, self.moves, self.revisits, MemorySavePoints())
         self.show = ShowThread(self.pictures)
 
     def merge(self, thread: str, into: str) -> None:
@@ -61,7 +62,7 @@ class UseCasesTest(unittest.TestCase):
         new, known = SeeAgents(agents, self.pictures).execute()
         self.assertEqual((new.session, new.project, new.asked, new.thread), ("s9", "d:/new", "", None))
         self.assertEqual((known.project, known.asked, known.thread), ("d:/app", PAY, "t3"))
-        nothing = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits)
+        nothing = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits, MemorySavePoints())
         self.assertEqual([seen.thread for seen in SeeAgents(agents, nothing).execute()], [None, None])
 
     def test_asking_about_work_is_not_work(self) -> None:
@@ -78,7 +79,7 @@ class UseCasesTest(unittest.TestCase):
         self.assertLess(after.warmth, 1)
 
     def test_nothing_can_be_seen_before_the_first_sync(self) -> None:
-        empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits)
+        empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits, MemorySavePoints())
         with self.assertRaises(NothingRemembered):
             SeeCurrentWork(empty).execute()
 

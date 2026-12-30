@@ -24,7 +24,7 @@ def summarise_thread(picture: WorkPicture, thread: Thread) -> ThreadSummary:
         last_at=thread.turns[-1].at,
         quiet_for=picture.quiet_for(thread),
         pinned=mark.pinned,
-        unfinished=thread.has_loose_ends(),
+        unfinished=picture.is_unfinished(thread),
     )
 
 

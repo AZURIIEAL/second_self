@@ -4,6 +4,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Final
 
+from second_self.interfaces.open_text import open_line, own_commit_line
 from second_self.memory.application.dto.briefing import Briefing
 from second_self.memory.application.dto.excerpt import Excerpt
 from second_self.memory.application.dto.found_work import FoundWork
@@ -19,6 +20,11 @@ def briefing_text(briefing: Briefing) -> str:
         parts.append(f"This looks like a short side trip from: {_name(briefing.detour_from)}")
     if briefing.active:
         parts.append("# Also active\n\n" + "\n\n".join(map(_detail, briefing.active)))
+    if briefing.open:
+        parts.append("# Left open\n\n" + "\n".join(f"- {open_line(end)}" for end in briefing.open))
+    if briefing.own_commits:
+        own = "\n".join(f"- {own_commit_line(commit)}" for commit in briefing.own_commits)
+        parts.append(f"# Committed by the developer without an agent\n\n{own}")
     if briefing.recent:
         parts.append("# Recently stepped away from\n\n" + _list(briefing.recent))
     if briefing.here:

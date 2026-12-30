@@ -34,11 +34,13 @@ from second_self.memory.application.use_cases.glance_at_work import GlanceAtWork
 from second_self.memory.application.use_cases.recall_work import RecallWork
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.picture_reader import PictureReader
+from second_self.work.application.use_cases.catch_up import CatchUp
 from second_self.work.application.use_cases.find_said import FindSaid
 from second_self.work.application.use_cases.finish_thread import FinishThread
 from second_self.work.application.use_cases.list_threads import ListThreads
 from second_self.work.application.use_cases.merge_threads import MergeThreads
 from second_self.work.application.use_cases.move_message import MoveMessage
+from second_self.work.application.use_cases.notice_saves import NoticeSaves
 from second_self.work.application.use_cases.pin_thread import PinThread
 from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
@@ -46,17 +48,24 @@ from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
+from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
+from second_self.work.application.use_cases.settle_question import SettleQuestion
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.application.work_actions import WorkActions
 from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
 from second_self.work.infrastructure.claude_code.running_agents import ClaudeCodeAgents
+from second_self.work.infrastructure.git.commit_log import GitCommitLog
+from second_self.work.infrastructure.git.working_trees import GitWorkingTrees
 from second_self.work.infrastructure.sqlite.bookmarks import SqliteBookmarks
 from second_self.work.infrastructure.sqlite.correction_repository import SqliteCorrectionRepository
 from second_self.work.infrastructure.sqlite.database import connect
 from second_self.work.infrastructure.sqlite.mark_repository import SqliteMarkRepository
 from second_self.work.infrastructure.sqlite.project_move_repository import SqliteProjectMoveRepository
 from second_self.work.infrastructure.sqlite.revisit_repository import SqliteRevisitRepository
+from second_self.work.infrastructure.sqlite.save_point_repository import SqliteSavePointRepository
+from second_self.work.infrastructure.sqlite.settled_repository import SqliteSettledRepository
 from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
 
 
@@ -82,11 +91,20 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
     marks = SqliteMarkRepository(database)
     moves = SqliteProjectMoveRepository(database)
     revisits = SqliteRevisitRepository(database)
-    pictures = PictureReader(turns, corrections, marks, moves, revisits)
+    saves = SqliteSavePointRepository(database)
+    settled = SqliteSettledRepository(database)
+    pictures = PictureReader(turns, corrections, marks, moves, revisits, saves)
+    watcher = ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history)
+    trees = GitWorkingTrees()
+    sync = SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns)
     return WorkActions(
-        sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
+        sync=sync,
+        catch_up=CatchUp(sync, NoticeSaves(pictures, trees, saves, time.time)),
         see_current=SeeCurrentWork(pictures),
-        see_agents=SeeAgents(ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history), pictures),
+        see_agents=SeeAgents(watcher, pictures),
+        see_open=SeeOpenEnds(pictures, trees, watcher, settled),
+        see_own_commits=SeeOwnCommits(pictures, GitCommitLog()),
+        settle=SettleQuestion(pictures, settled),
         list_threads=ListThreads(pictures),
         read_threads=ReadThreads(pictures),
         show=ShowThread(pictures),
@@ -103,8 +121,12 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
 
 def remembering(work: WorkActions) -> MemoryActions:
     return MemoryActions(
-        brief=BriefAgent(work.sync, work.see_current, work.list_threads, work.show),
-        glance=GlanceAtWork(work.sync, work.see_current, work.list_threads, work.show),
+        brief=BriefAgent(
+            work.catch_up, work.see_current, work.list_threads, work.show, work.see_open, work.see_own_commits
+        ),
+        glance=GlanceAtWork(
+            work.catch_up, work.see_current, work.list_threads, work.show, work.see_open, work.see_own_commits
+        ),
         search=SearchMemory(work.sync, work.read_threads),
         recall=RecallWork(work.sync, work.show, work.revisit),
     )

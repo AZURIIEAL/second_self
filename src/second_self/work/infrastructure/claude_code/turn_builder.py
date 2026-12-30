@@ -21,6 +21,7 @@ _EDITORS = {"Edit", "Write", "NotebookEdit"}
 _THIS_MEMORY = "mcp__second-self__"  # how Claude Code names the tools of this memory
 _LOADING = "ToolSearch"  # only makes another tool ready
 _OUTCOME = 6000  # characters
+_CLOSING = 1500  # of those, for the end, where an agent asks how to go on
 
 
 class TurnBuilder:
@@ -40,10 +41,12 @@ class TurnBuilder:
         self._said: list[str] = []
         self._tools: set[str] = set()
         self._choices: list[Choice] = []
+        self._until = prompt.timestamp
         for path in opened_files(prompt.text):
             self._touch(path, MENTIONED)
 
     def follow(self, record: Record) -> None:
+        self._until = record.timestamp or self._until
         self._choices += [Choice(redact(c.question), c.options, redact(c.picked)) for c in record.choices]
         for block in record.blocks:
             match block:
@@ -69,14 +72,15 @@ class TurnBuilder:
             tests_failing=self._tests_failing,
             reply=self._gist(),
             title=redact(title),
-            outcome=redact(self._said[-1])[:_OUTCOME] if self._said else "",
+            outcome=_ends(redact(self._said[-1])) if self._said else "",
             choices=tuple(self._choices),
             only_memory=self._asked_only_memory(),
+            until=_seconds(self._until),
         )
 
     @property
     def at(self) -> float:
-        return datetime.fromisoformat((self._prompt.timestamp or "").replace("Z", "+00:00")).timestamp()
+        return _seconds(self._prompt.timestamp)
 
     def _follow_call(self, call: ToolCall, folder: str) -> None:
         self._tools.add(call.name)
@@ -113,6 +117,15 @@ class TurnBuilder:
         """The first and last thing the agent said, which name the task and its result."""
         ends = self._said[:1] + self._said[-1:] if len(self._said) > 1 else self._said
         return "\n".join(redact(part)[:700] for part in ends)  # cut last, or half a key could stay
+
+
+def _seconds(timestamp: str | None) -> float:
+    return datetime.fromisoformat((timestamp or "").replace("Z", "+00:00")).timestamp()
+
+
+def _ends(text: str) -> str:
+    """A long report without its middle."""
+    return text if len(text) <= _OUTCOME else f"{text[: _OUTCOME - _CLOSING]}\n…\n{text[-_CLOSING:]}"
 
 
 def _is_project_file(path: str) -> bool:

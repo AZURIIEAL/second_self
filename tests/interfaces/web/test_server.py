@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from contextlib import closing
+from dataclasses import replace
 from http.client import HTTPConnection
 from pathlib import Path
 from socket import create_connection
@@ -21,6 +22,7 @@ class WebServerTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         database = connect(Path(folder.name, "memory.db"), any_thread=True)
         self.addCleanup(database.close)
+        self.database = database
         SqliteTurnRepository(database).save([login(1), pay(2), pay(3)])
         work = following(database, Path(folder.name))
         self.server = WebServer(Api(work, remembering(work), knowing(database, work)), port=0)
@@ -63,6 +65,15 @@ class WebServerTest(unittest.TestCase):
         self.assertEqual(seen["exchanges"][0]["outcome"], "Login session cookie fixed")
         found = json.loads(self.visit("GET", "/api/search?question=stripe%20checkout")[1])
         self.assertEqual(found[0]["work"]["id"], "t2")
+
+    def test_open_ends_can_be_seen_and_settled(self) -> None:
+        asked = replace(login(1, session="s0"), outcome="Fixed. Shall I add a logout button?")
+        SqliteTurnRepository(self.database).save([asked])
+        found = json.loads(self.visit("GET", "/api/open")[1])
+        self.assertEqual([end["questions"] for end in found["ends"]], [["Shall I add a logout button?"]])
+        self.assertEqual(self.change("settle", id="t1", settled=True)[0], 200)
+        self.assertEqual(json.loads(self.visit("GET", "/api/open")[1]), {"ends": [], "own_commits": []})
+        self.assertEqual(self.change("settle", id="t1", settled="yes")[0], 400)
 
     def test_a_browser_may_ask_for_everything_at_once(self) -> None:
         busy = WebServer(self.server.api, port=0)  # it listens, but has not begun to answer

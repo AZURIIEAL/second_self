@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from second_self.work.domain.models.turn import Turn
@@ -10,6 +11,7 @@ class Activity:
     turns: list[Turn] = field(default_factory=list)
     ticks: list[int] = field(default_factory=list)
     revisits: list[int] = field(default_factory=list)  # ticks at which it was brought back to mind
+    saves: dict[int, float] = field(default_factory=dict)  # tick -> time at which its project had nothing to commit
 
     @property
     def last_tick(self) -> int:
@@ -26,14 +28,32 @@ class Activity:
 
     def has_loose_ends(self, until: int | None = None) -> bool:
         """Was it left with failing tests, or with changes that were never committed?"""
-        loose = False
+        return self.is_failing(until) or self.is_uncommitted(until)
+
+    def is_uncommitted(self, until: int | None = None) -> bool:
+        uncommitted = False
+        for turn in self._turns_until(until):
+            if turn.changed:
+                uncommitted = not self._was_saved_after(turn, until)
+            if turn.saved:
+                uncommitted = False
+        return uncommitted
+
+    def is_failing(self, until: int | None = None) -> bool:
+        """Did the tests fail the last time they ran, without anything being committed after?"""
+        failing = False
+        for turn in self._turns_until(until):
+            if turn.saved:
+                failing = False
+            if turn.tests_failing is not None:
+                failing = turn.tests_failing
+        return failing
+
+    def _turns_until(self, until: int | None) -> Iterator[Turn]:
         for turn, tick in zip(self.turns, self.ticks):
             if until is not None and tick > until:
                 break
-            if turn.changed:
-                loose = True
-            if turn.saved:
-                loose = False
-            if turn.tests_failing:
-                loose = True
-        return loose
+            yield turn
+
+    def _was_saved_after(self, turn: Turn, until: int | None) -> bool:
+        return any(at >= turn.ended for tick, at in self.saves.items() if until is None or tick <= until)

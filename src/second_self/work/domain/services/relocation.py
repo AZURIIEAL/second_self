@@ -12,15 +12,15 @@ def relocate(turns: Iterable[Turn], moves: Mapping[str, str]) -> list[Turn]:
     return [
         replace(
             turn,
-            project=_today(turn.project, moves),
-            files={_today(path, moves): involvement for path, involvement in turn.files.items()},
-            changed=tuple(_today(path, moves) for path in turn.changed),
+            project=path_today(turn.project, moves),
+            files={path_today(path, moves): involvement for path, involvement in turn.files.items()},
+            changed=tuple(path_today(path, moves) for path in turn.changed),
         )
         for turn in turns
     ]
 
 
-def _today(path: str, moves: Mapping[str, str]) -> str:
+def path_today(path: str, moves: Mapping[str, str]) -> str:
     for _ in moves:  # a folder can have moved more than once, but never in circles
         old = next((folder for folder in moves if is_within(path, folder)), None)
         if old is None:

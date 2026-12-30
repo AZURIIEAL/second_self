@@ -46,6 +46,23 @@ export interface AgentAtWork {
   thread_name: string;
 }
 
+export interface OpenEnd {
+  kind: "question" | "changes" | "tests";
+  project: string;
+  at: number;
+  questions: string[];
+  files: string[];
+  by_hand: string[];
+  thread: string | null;
+  message: string | null;
+}
+
+export interface OwnCommit {
+  project: string;
+  at: number;
+  subject: string;
+}
+
 export interface FoundWork {
   work: { id: string; name: string; project: string; layer: ThreadSummary["layer"]; last_at: number; messages: number };
   excerpts: { id: string; at: number; asked: string; outcome: string; decided: string[] }[];
@@ -70,6 +87,7 @@ export interface Work {
 export interface State {
   work: Work;
   agents: AgentAtWork[];
+  open: { ends: OpenEnd[]; own_commits: OwnCommit[] };
 }
 
 /** One page of the app. `update` runs whenever something changed. */

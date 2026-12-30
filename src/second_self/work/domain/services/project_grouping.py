@@ -17,6 +17,7 @@ def group_by_project(threads: Iterable[Thread]) -> list[Project]:
         project.turns += thread.turns
         project.ticks += thread.ticks
         project.revisits += thread.revisits
+        project.saves |= thread.saves
     for project in projects.values():
         order = sorted(range(len(project.ticks)), key=project.ticks.__getitem__)
         project.turns = [project.turns[i] for i in order]

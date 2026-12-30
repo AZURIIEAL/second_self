@@ -5,6 +5,7 @@ from second_self.character.application.errors import CharacterError
 from second_self.interfaces.cli.arguments import Arguments
 from second_self.interfaces.cli.text import current_work_text, thread_line, thread_text
 from second_self.interfaces.mcp.text import briefing_text, found_text
+from second_self.interfaces.open_text import open_line, own_commit_line
 from second_self.interfaces.portrait_text import portrait_text, trait_line
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.work.application.errors import NothingRemembered, WorkError
@@ -24,9 +25,17 @@ def run(typed: Arguments, work: WorkActions, memory: MemoryActions, character: C
 def _run(typed: Arguments, work: WorkActions, memory: MemoryActions, character: CharacterActions) -> None:
     match typed.command:
         case "sync":
-            print(f"{work.sync.execute()} new messages")
+            print(f"{work.catch_up.execute()} new messages")
         case "now":
             print(current_work_text(work.see_current.execute()))
+        case "open":
+            work.catch_up.execute()
+            for end in work.see_open.execute():
+                print(open_line(end) + (f" [{end.message[:8]}]" if end.message else ""))
+            for commit in work.see_own_commits.execute():
+                print(f"by you, without an agent: {own_commit_line(commit)}")
+        case "settled":
+            work.settle.execute(typed.message, settled=True)
         case "context":
             print(briefing_text(memory.brief.execute(str(Path.cwd()))))
         case "search":

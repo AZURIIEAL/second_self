@@ -39,6 +39,11 @@ _STEPS = (
     );
     """,
     "ALTER TABLE turns ADD COLUMN choices TEXT NOT NULL DEFAULT '[]'",
+    """
+    ALTER TABLE turns ADD COLUMN until REAL;
+    CREATE TABLE save_points (project TEXT NOT NULL, at REAL NOT NULL);
+    CREATE TABLE settled (message TEXT PRIMARY KEY);
+    """,
 )
 
 

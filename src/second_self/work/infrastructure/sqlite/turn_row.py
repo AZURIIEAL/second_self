@@ -26,6 +26,7 @@ class TurnRow(NamedTuple):
     changed: str | None  # None: from before this was kept
     only_memory: int
     choices: str
+    until: float | None
 
     @classmethod
     def from_turn(cls, turn: Turn) -> Self:
@@ -33,7 +34,7 @@ class TurnRow(NamedTuple):
             turn.id, turn.session, turn.at, turn.project, turn.branch, turn.text, json.dumps(dict(turn.files)),
             turn.commits, turn.merged, turn.tests_failing, turn.reply, turn.title,
             turn.outcome, json.dumps(turn.changed), turn.only_memory,
-            json.dumps([[choice.question, choice.options, choice.picked] for choice in turn.choices]),
+            json.dumps([[choice.question, choice.options, choice.picked] for choice in turn.choices]), turn.until,
         )  # fmt: skip
 
     def to_turn(self) -> Turn:
@@ -58,4 +59,5 @@ class TurnRow(NamedTuple):
             changed=tuple(changed),
             only_memory=bool(self.only_memory),
             choices=tuple(Choice(question, tuple(options), picked) for question, options, picked in choices),
+            until=self.until,
         )

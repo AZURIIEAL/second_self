@@ -11,10 +11,12 @@ from second_self.work.domain.models.movement import Movement
 from second_self.work.domain.models.project import Project
 from second_self.work.domain.models.revisit import Revisit
 from second_self.work.domain.models.rhythm import Rhythm
+from second_self.work.domain.models.save_point import SavePoint
 from second_self.work.domain.models.thread import Thread
 from second_self.work.domain.models.turn import Turn
 from second_self.work.domain.services.heat import heat, layer_of
 from second_self.work.domain.services.movement_detector import detect_movement
+from second_self.work.domain.services.paths import is_within, normalise_path
 from second_self.work.domain.services.project_grouping import group_by_project
 from second_self.work.domain.services.rhythm_learner import learn_rhythm
 from second_self.work.domain.services.tracker import track
@@ -31,7 +33,9 @@ class WorkPicture:
         corrections: Mapping[TurnId, ThreadId],
         marks: Mapping[ThreadId, Mark],
         revisits: Iterable[Revisit] = (),
+        saves: Iterable[SavePoint] = (),
     ) -> None:
+        self.turns = turns
         tracker = track(turns, corrections=corrections)
         self.threads = list(tracker.threads.values())
         self._now = tracker.tick
@@ -47,6 +51,11 @@ class WorkPicture:
             tick = bisect_right(self._times, revisit.at)
             if looked_at and tick >= looked_at.ticks[0]:
                 looked_at.revisits.append(tick)
+        for point in saves:
+            tick = bisect_right(self._times, point.at)
+            for saved in self.threads:
+                if saved.project == point.project:
+                    saved.saves[tick] = max(point.at, saved.saves.get(tick, 0.0))
 
     @cached_property
     def projects(self) -> list[Project]:
@@ -70,8 +79,18 @@ class WorkPicture:
         """How many messages were about something else since this was last touched."""
         return self._now - thread.last_tick
 
+    def is_unfinished(self, thread: Thread) -> bool:
+        """Tests that failed here and passed later in the same project are nobody's worry any more."""
+        failing = thread.is_failing() and any(p.path == thread.project and p.is_failing() for p in self.projects)
+        return thread.is_uncommitted() or failing
+
     def project_heat_of(self, project: Project) -> float:
         return heat(project, self._now, self._project_rhythm)
+
+    def project_at(self, folder: str) -> str | None:
+        """The project this folder is in. A folder of projects is not the project itself."""
+        folder = normalise_path(folder)
+        return max((t.project for t in self.threads if is_within(folder, t.project)), key=len, default=None)
 
     def find_thread(self, start: str) -> Thread:
         """The one thread whose id starts like this, or that a message starting like this is in."""

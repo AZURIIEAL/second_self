@@ -7,20 +7,31 @@ from second_self.memory.application.use_cases.recall_work import RecallWork
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.errors import WorkError
 from second_self.work.application.picture_reader import PictureReader
+from second_self.work.application.use_cases.catch_up import CatchUp
 from second_self.work.application.use_cases.list_threads import ListThreads
+from second_self.work.application.use_cases.notice_saves import NoticeSaves
 from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
+from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.domain.models.choice import Choice
+from second_self.work.domain.models.commit import Commit
 from second_self.work.domain.models.turn import Turn
+from second_self.work.domain.models.working_tree import WorkingTree
 from tests.work.memory import (
+    FixedAgents,
+    FixedCommits,
     FixedHistory,
+    FixedTrees,
     MemoryCorrections,
     MemoryMarks,
     MemoryMoves,
     MemoryRevisits,
+    MemorySavePoints,
+    MemorySettled,
     MemoryTurns,
 )
 from tests.work.samples import login, pay, turn
@@ -32,10 +43,15 @@ class MemoryUseCasesTest(unittest.TestCase):
     def remember(self, turns: list[Turn]) -> None:
         store, self.revisits = MemoryTurns(), MemoryRevisits()
         sync = SyncHistory(FixedHistory(turns), store)
-        pictures = PictureReader(store, MemoryCorrections(), MemoryMarks(), MemoryMoves(), self.revisits)
+        saves, trees = MemorySavePoints(), FixedTrees({"d:/app": WorkingTree()})
+        pictures = PictureReader(store, MemoryCorrections(), MemoryMarks(), MemoryMoves(), self.revisits, saves)
+        catch_up = CatchUp(sync, NoticeSaves(pictures, trees, saves, lambda: turns[-1].at))
+        self.commits: dict[str, list[Commit]] = {}
+        open_ends = SeeOpenEnds(pictures, trees, FixedAgents(), MemorySettled())
+        own = SeeOwnCommits(pictures, FixedCommits(self.commits))
         show = ShowThread(pictures)
-        self.brief = BriefAgent(sync, SeeCurrentWork(pictures), ListThreads(pictures), show)
-        self.glance = GlanceAtWork(sync, SeeCurrentWork(pictures), ListThreads(pictures), show)
+        self.brief = BriefAgent(catch_up, SeeCurrentWork(pictures), ListThreads(pictures), show, open_ends, own)
+        self.glance = GlanceAtWork(catch_up, SeeCurrentWork(pictures), ListThreads(pictures), show, open_ends, own)
         self.search = SearchMemory(sync, ReadThreads(pictures))
         self.recall = RecallWork(sync, show, RevisitThread(pictures, self.revisits, lambda: turns[-1].at + 1))
 
@@ -60,6 +76,23 @@ class MemoryUseCasesTest(unittest.TestCase):
         old, new = (Choice(f"{name}?", ("Yes", "No"), "Yes") for name in ("Old", "New"))
         self.remember([replace(login(1), choices=(old,)), replace(pay(2), choices=(old, new)), pay(3)])
         self.assertEqual(self.glance.execute("D:\\App").last_decided, "New? → Yes (instead of: No)")
+
+    def test_what_was_left_open_is_told_where_it_matters(self) -> None:
+        asked = replace(login(1, session="s0"), outcome="Fixed. Shall I add a logout button?")
+        self.remember([asked, pay(2)])
+        here, elsewhere = self.glance.execute("D:\\App"), self.glance.execute("D:\\Elsewhere")
+        self.assertEqual([end.questions for end in here.open], [("Shall I add a logout button?",)])
+        self.assertEqual(elsewhere.open, ())
+        self.assertEqual(self.brief.execute("D:\\Elsewhere").open, here.open)
+
+    def test_only_commits_after_the_last_chat_are_news(self) -> None:
+        self.remember([login(1), login(200)])
+        self.commits["d:/app"] = [Commit(5000.0, "Between two chats")]
+        self.assertIsNone(self.glance.execute("D:\\App").own_commit)
+        self.assertEqual([made.subject for made in self.brief.execute().own_commits], ["Between two chats"])
+        self.commits["d:/app"].append(Commit(20000.0, "After the last"))
+        news = self.glance.execute("D:\\App").own_commit
+        self.assertEqual(news and news.subject, "After the last")
 
     def test_old_work_is_only_counted_unless_the_agent_is_there(self) -> None:
         briefing = self.brief.execute()

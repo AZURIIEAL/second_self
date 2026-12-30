@@ -11,6 +11,7 @@ import { ask } from "./server.js";
 
 const AGENTS_EVERY = 2000; // milliseconds
 const WORK_EVERY = 10000; // reading new history takes longer, and changes less
+const OPEN_EVERY = 30000; // this asks git about every project
 const PAGES = /** @type {const} */ ([["now", "Now"], ["memories", "Memories"], ["you", "About you"]]);
 
 const main = /** @type {HTMLElement} */ (document.querySelector("main"));
@@ -19,7 +20,7 @@ const links = PAGES.map(([page, name]) => el("a", { href: `#/${page}` }, icon(pa
 document.querySelector(".pages")?.append(...links);
 
 /** @type {State} */
-let state = { work: { current: null, threads: [] }, agents: [] };
+let state = { work: { current: null, threads: [] }, agents: [], open: { ends: [], own_commits: [] } };
 let known = false;
 let lost = false;
 /** @type {View | null} */
@@ -39,6 +40,7 @@ function learn(news) {
 
 const readAgents = async () => learn({ agents: /** @type {State["agents"]} */ (await ask("agents")) });
 const readWork = async () => learn({ work: /** @type {State["work"]} */ (await ask("work")) });
+const readOpen = async () => learn({ open: /** @type {State["open"]} */ (await ask("open")) });
 
 function show() {
   const [path = "", query = ""] = location.hash.replace(/^#\//, "").split("?");
@@ -46,7 +48,7 @@ function show() {
   const project = new URLSearchParams(query).get("project") ?? "";
   if (page !== shown) {
     shown = page;
-    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : nowView();
+    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : nowView(readOpen);
     main.replaceChildren(view.element);
     if (known) view.update(state);
   }
@@ -91,3 +93,4 @@ show();
 setInterval(() => known && !document.hidden && view?.update(state), 30000); // "5 min" becomes "6 min"
 void follow(readWork, WORK_EVERY);
 void follow(readAgents, AGENTS_EVERY);
+void follow(readOpen, OPEN_EVERY);

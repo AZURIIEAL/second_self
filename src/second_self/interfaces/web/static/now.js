@@ -2,16 +2,22 @@
 
 import { ago, counted, duration, el, projectName } from "./dom.js";
 import { MemoryMap } from "./map.js";
+import { openCard } from "./open.js";
 
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./types").AgentAtWork} AgentAtWork */
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
 
-/** @returns {import("./types").View} */
-export function nowView() {
+const OWN = 4;
+
+/** @param {() => Promise<void>} readOpen @returns {import("./types").View} */
+export function nowView(readOpen) {
   const map = new MemoryMap();
   const agents = el("div", { class: "agents" });
+  const open = openCard(readOpen);
   const warm = el("div", { class: "rows" });
+  const own = el("ul", { class: "own" });
+  const ownCard = el("section", { class: "card" }, el("h2", {}, "Committed by you"), el("p", { class: "hint" }, "While no agent was at work there."), own);
   const summary = el("p", { class: "lead" });
   /** @type {State["work"] | null} */
   let drawn = null;
@@ -20,9 +26,10 @@ export function nowView() {
     { class: "page now" },
     el("header", {}, el("h1", {}, "Now"), summary),
     agents,
+    open.element,
     el("div", { class: "split" },
       el("section", { class: "card" }, el("h2", {}, "Your memory"), el("p", { class: "hint" }, "The middle is what you are on now. Work drifts outwards while you do other things."), map.element),
-      el("section", { class: "card" }, el("h2", {}, "Still warm"), warm)),
+      el("div", { class: "stack" }, el("section", { class: "card" }, el("h2", {}, "Still warm"), warm), ownCard)),
   );
   return {
     element,
@@ -31,6 +38,10 @@ export function nowView() {
       summary.replaceChildren(working ? `${counted(working, "agent")} working` : "No agent is working");
       agents.replaceChildren(...(state.agents.length ? state.agents.map(agentCard) : [nobody()]));
       map.update(state);
+      open.update(state);
+      const commits = state.open.own_commits;
+      ownCard.hidden = commits.length === 0;
+      own.replaceChildren(...commits.slice(0, OWN).map(({ subject, project, at }) => el("li", {}, el("p", {}, subject), el("p", { class: "meta" }, `${projectName(project)}, ${ago(at)}`))));
       if (drawn === state.work) return;
       drawn = state.work;
       const threads = state.work.threads.filter((thread) => thread.layer !== "archive").sort((a, b) => a.quiet_for - b.quiet_for);
