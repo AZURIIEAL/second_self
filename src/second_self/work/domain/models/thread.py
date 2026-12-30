@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from second_self.work.domain.models.activity import Activity
 from second_self.work.domain.models.ids import ThreadId
+from second_self.work.domain.models.involvement import EDITED
 from second_self.work.domain.models.topic import Topic
 from second_self.work.domain.models.turn import Turn
 from second_self.work.domain.models.vector import Vector
@@ -19,6 +20,15 @@ class Thread(Activity):
         self.turns.append(turn)
         self.ticks.append(tick)
         self.topic.add(turn.files, texts, memory)
+
+    @property
+    def used_files(self) -> dict[str, float]:
+        """Every file it read or changed, with the most it ever had to do with it."""
+        used: dict[str, float] = {}
+        for turn in self.turns:
+            for path, involvement in [*turn.files.items(), *((path, EDITED) for path in turn.changed)]:
+                used[path] = max(involvement, used.get(path, 0.0))
+        return used
 
     @property
     def own_name(self) -> str:

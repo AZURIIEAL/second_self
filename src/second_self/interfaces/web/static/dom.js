@@ -18,6 +18,19 @@ export function el(tag, properties = {}, ...children) {
 }
 
 /**
+ * Put new parts in, unless they would look the same. What has the focus keeps it.
+ * @param {HTMLElement} box @param {...Child} parts
+ */
+export function renew(box, ...parts) {
+  const next = el("div", {}, ...parts);
+  const same = next.childNodes.length === box.childNodes.length && [...next.childNodes].every((part, n) => part.isEqualNode(box.childNodes[n] ?? null));
+  if (same) return;
+  const focused = box.contains(document.activeElement) ? document.activeElement?.getAttribute("href") : null;
+  box.replaceChildren(...next.childNodes);
+  if (focused) /** @type {HTMLElement | null} */ (box.querySelector(`[href="${CSS.escape(focused)}"]`))?.focus();
+}
+
+/**
  * @template {keyof SVGElementTagNameMap} Tag
  * @param {Tag} tag @param {Properties} [properties] @param {...Child} children
  * @returns {SVGElementTagNameMap[Tag]}

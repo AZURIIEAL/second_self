@@ -67,6 +67,7 @@ button:disabled, .actions button:disabled { border-color: transparent; backgroun
 .search { display: flex; align-items: center; gap: 9px; padding: 0 12px; color: var(--muted); }
 .search .icon { order: 1; width: 16px; height: 16px; }
 .search input { flex: 1; min-width: 0; padding: 7px 0; border: 0; background: none; color: var(--ink); outline: none; }
+.search input::-webkit-search-cancel-button { filter: grayscale(1); }
 .search:focus-within { border-color: var(--ink); outline: 1px solid var(--ink); }
 select { padding: 5px 11px; }
 input:not([type="radio"], [type="checkbox"], [type="search"]) { padding: 6px 11px; }

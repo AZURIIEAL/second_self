@@ -13,12 +13,14 @@ from second_self.work.domain.models.revisit import Revisit
 from second_self.work.domain.models.rhythm import Rhythm
 from second_self.work.domain.models.save_point import SavePoint
 from second_self.work.domain.models.thread import Thread
+from second_self.work.domain.models.tie import Tie
 from second_self.work.domain.models.turn import Turn
 from second_self.work.domain.services.heat import heat, layer_of
 from second_self.work.domain.services.movement_detector import detect_movement
 from second_self.work.domain.services.paths import is_within, normalise_path
 from second_self.work.domain.services.project_grouping import group_by_project
 from second_self.work.domain.services.rhythm_learner import learn_rhythm
+from second_self.work.domain.services.ties import tie_together, users_of_files
 from second_self.work.domain.services.tracker import track
 
 Found = TypeVar("Found")
@@ -65,6 +67,14 @@ class WorkPicture:
     def movement(self) -> Movement:
         work = [thread for thread in self.threads if thread.is_work]
         return detect_movement(work or self.threads, self._now, self._rhythm)
+
+    @cached_property
+    def users_of_files(self) -> dict[str, dict[ThreadId, float]]:
+        return users_of_files(self.threads)
+
+    @cached_property
+    def ties(self) -> list[Tie]:
+        return tie_together(self.users_of_files)
 
     def mark_of(self, thread: Thread) -> Mark:
         return self._marks.get(thread.id, Mark())
