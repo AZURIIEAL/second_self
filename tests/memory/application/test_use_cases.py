@@ -2,6 +2,7 @@ import unittest
 from dataclasses import replace
 
 from second_self.memory.application.use_cases.brief_agent import BriefAgent
+from second_self.memory.application.use_cases.glance_at_work import GlanceAtWork
 from second_self.memory.application.use_cases.recall_work import RecallWork
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.errors import WorkError
@@ -34,6 +35,7 @@ class MemoryUseCasesTest(unittest.TestCase):
         pictures = PictureReader(store, MemoryCorrections(), MemoryMarks(), MemoryMoves(), self.revisits)
         show = ShowThread(pictures)
         self.brief = BriefAgent(sync, SeeCurrentWork(pictures), ListThreads(pictures), show)
+        self.glance = GlanceAtWork(sync, SeeCurrentWork(pictures), ListThreads(pictures), show)
         self.search = SearchMemory(sync, ReadThreads(pictures))
         self.recall = RecallWork(sync, show, RevisitThread(pictures, self.revisits, lambda: turns[-1].at + 1))
 
@@ -47,6 +49,17 @@ class MemoryUseCasesTest(unittest.TestCase):
         self.assertEqual([excerpt.id for excerpt in told.excerpts], ["t3", "t157", "t158", "t159"])
         self.assertEqual(told.left_out, 153)
         self.assertEqual(told.edited, ("d:/app/stripe.py", "d:/app/payments.py"))
+
+    def test_a_glance_tells_the_current_work_and_the_last_in_the_folder(self) -> None:
+        glance = self.glance.execute("D:\\App")
+        self.assertEqual((glance.current.id, glance.here and glance.here.id, glance.active), ("t3", "t1", ()))
+        self.assertTrue(glance.last_asked and glance.last_result)
+        self.assertIsNone(self.glance.execute("D:\\Elsewhere").here)
+
+    def test_a_glance_tells_only_the_last_decision_of_the_current_work(self) -> None:
+        old, new = (Choice(f"{name}?", ("Yes", "No"), "Yes") for name in ("Old", "New"))
+        self.remember([replace(login(1), choices=(old,)), replace(pay(2), choices=(old, new)), pay(3)])
+        self.assertEqual(self.glance.execute("D:\\App").last_decided, "New? → Yes (instead of: No)")
 
     def test_old_work_is_only_counted_unless_the_agent_is_there(self) -> None:
         briefing = self.brief.execute()

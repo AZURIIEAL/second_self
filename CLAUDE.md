@@ -78,7 +78,7 @@ Stage 4 adds `direction/` beside these. Create it when that stage begins, not be
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told how the developer likes to work, as far as that is known for sure. Everything else, such as what they work on, it only gets when it asks.
+- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on. Everything else it only gets when it asks.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - The page answers only this machine and only itself (`web/guard.py`). It shows text as text, never as HTML.

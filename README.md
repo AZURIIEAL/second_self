@@ -24,6 +24,8 @@ Mnemosyne speaks the Model Context Protocol (MCP). In this folder, Claude Code f
 
 Keep the name `second-self`: that is how Mnemosyne recognises questions about work, which do not count as work.
 
+Every agent is told two things as soon as it connects: how you like to work, and in a few lines what you are working on. That is at most 2000 letters, about 500 tokens. It gets the rest by asking:
+
 | An agent can use | To |
 | --- | --- |
 | `current_work` | Know what you are working on: active work in detail, recent work in one line each |
@@ -33,6 +35,18 @@ Keep the name `second-self`: that is how Mnemosyne recognises questions about wo
 | `note_about_developer` | Note a lasting preference, quoting you exactly |
 
 New history is read before each answer, so there is nothing to keep running.
+
+### What it costs
+
+Measured with Claude Code on 30 December 2026.
+
+| When | Tokens |
+| --- | --- |
+| Connecting: how you like to work, and your current work | about 450, once per session |
+| An agent asks `current_work` | about 1,800, only when it asks |
+| For comparison: a new session before you type anything | about 41,000 |
+
+Second Self runs no AI model of its own, so reading and sorting your history costs nothing.
 
 ## See it
 
@@ -104,7 +118,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 
 ## Privacy
 
-Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect does read what it asks for, so that part goes to the company behind that agent, like anything else you show it. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect reads how you like to work, a few lines about your current work, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
 
@@ -139,15 +153,15 @@ Search was tested with the titles of 52 past sessions as questions. A title is a
 | What you like | Alone | Connected |
 | --- | --- | --- |
 | Only asking means no changes | 100% | 100% |
-| No emojis in a README | 67% | 100% |
+| No emojis in a README | 100% | 100% |
 | README diagrams are animated SVGs | 0% | 100% |
 | Code is fully typed | 0% | 100% |
 | Code is split into files | 0% | 67% |
-| A push goes straight to main | 67% | 100% |
+| A push goes straight to main | 100% | 100% |
 | Work is carried through while you sleep | 100% | 100% |
-| Free hosting comes first | 100% | 100% |
-| New ideas are explained with a picture | 0% | 100% |
-| **Average** | **48%** | **96%** |
+| Free hosting comes first | 67% | 100% |
+| New ideas are explained with a picture | 33% | 100% |
+| **Average** | **56%** | **96%** |
 
 Before agents were told your traits on connecting, they had to ask for them, which they did in 6 of 21 jobs. Connected agents then scored 44%, no better than alone. With three tries per job, single lines can change from run to run. The test shows that agents follow what is known, not that what is known is right: that is for you to say.
 

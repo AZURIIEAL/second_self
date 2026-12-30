@@ -19,7 +19,7 @@ from second_self.character.application.use_cases.reject_trait import RejectTrait
 from second_self.character.infrastructure.sqlite.trait_repository import SqliteTraitRepository
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
-from second_self.interfaces.mcp.introduction import introduction
+from second_self.interfaces.mcp.introduction import Introduction
 from second_self.interfaces.mcp.server import McpServer
 from second_self.interfaces.mcp.tools.about_developer import AboutDeveloperTool
 from second_self.interfaces.mcp.tools.current_work import CurrentWorkTool
@@ -30,6 +30,7 @@ from second_self.interfaces.web.api import Api
 from second_self.interfaces.web.server import WebServer
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.memory.application.use_cases.brief_agent import BriefAgent
+from second_self.memory.application.use_cases.glance_at_work import GlanceAtWork
 from second_self.memory.application.use_cases.recall_work import RecallWork
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.work.application.picture_reader import PictureReader
@@ -103,6 +104,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
 def remembering(work: WorkActions) -> MemoryActions:
     return MemoryActions(
         brief=BriefAgent(work.sync, work.see_current, work.list_threads, work.show),
+        glance=GlanceAtWork(work.sync, work.see_current, work.list_threads, work.show),
         search=SearchMemory(work.sync, work.read_threads),
         recall=RecallWork(work.sync, work.show, work.revisit),
     )
@@ -120,15 +122,16 @@ def knowing(database: sqlite3.Connection, work: WorkActions) -> CharacterActions
 
 
 def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServer:
+    folder = str(Path.cwd())
     return McpServer(
         [
-            CurrentWorkTool(memory.brief, character.know, str(Path.cwd())),
+            CurrentWorkTool(memory.brief, character.know, folder),
             SearchMemoryTool(memory.search),
             RecallWorkTool(memory.recall),
             AboutDeveloperTool(character.know),
             NoteAboutDeveloperTool(character.note),
         ],
-        introduce=lambda: introduction(character.know.execute()),
+        introduce=Introduction(character.know, memory.glance, folder).text,
     )
 
 
