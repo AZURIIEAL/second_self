@@ -81,7 +81,3 @@ A new area, `conversation/`, with the same layers as the others. Its port `Assis
 | The same chat is open here and in VS Code | It warns you, because two at once would mix up the conversation |
 | An update of Claude Code changes how it talks | Only the adapter knows. A test holds a short conversation and shows at once what broke |
 | It never gets as good as the VS Code panel | The panel stays installed. After step 1 you know whether it is worth going on |
-
-## For you to decide
-
-**The privacy rule has to change.** It says "the product sends nothing anywhere". With a chat, what you type goes to Claude through Claude Code, just as it does in VS Code. The new rule would be: *it sends nothing by itself; only what you say in a chat goes to Claude, through your own Claude Code.*

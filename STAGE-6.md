@@ -96,7 +96,3 @@ A new area, `direction/`, with the same layers as the others.
 ## What it leaves out
 
 Starting agents other than Claude Code, and merging or pushing by itself.
-
-## For you to decide
-
-**Does stage 3 count as done?** Its test in PLAN.md is predicting your choices, which it fails for taste. What it does well is making agents work your way, 96% against 48%. *Recommended: yes, and write in PLAN.md that taste is always asked.*

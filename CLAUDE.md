@@ -27,6 +27,7 @@ src/second_self/
 │   └── infrastructure/      the real versions of the ports
 ├── memory/                  stage 2: remember what was done, and tell agents (same layers)
 ├── character/               stage 3: know the developer (same layers)
+├── conversation/            stage 5: talk to it (same layers)
 ├── interfaces/              ways in: parsing and printing only
 │   ├── cli/                 for the developer
 │   ├── mcp/                 for agents
@@ -36,7 +37,7 @@ tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
 ```
 
-Stage 5 adds `conversation/` beside these, and stage 6 `direction/`. Create each when its stage begins, not before.
+Stage 6 adds `direction/` beside these. Create it when that stage begins, not before.
 
 ## Dependencies point inward
 
@@ -78,7 +79,7 @@ Stage 5 adds `conversation/` beside these, and stage 6 `direction/`. Create each
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing anywhere. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
+- Everything stays on this machine, and the product sends nothing by itself. Only what the developer says in a chat goes to Claude, through their own Claude Code. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - Git is only ever asked, never told: nothing here may change a project of the developer (`git/command.py`).

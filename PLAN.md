@@ -87,10 +87,12 @@ Each stage is useful by itself, and each one has to work before the next begins.
 | --- | --- | --- |
 | **1. Follow the work** | Mnemosyne can tell your tasks apart, and see when you switch, juggle or drift | Replaying your past sessions, its picture of what you were doing matches what really happened |
 | **2. Remember** | Layers, search, and a way for agents to connect | A brand-new session correctly answers "what am I working on?", and finds something from weeks ago |
-| **3. Know you** | Your preferences and decisions, with the evidence for each | It predicts your choices better than an agent that knows nothing about you |
+| **3. Know you** | Your preferences and decisions, with the evidence for each | Agents that know you work the way you like far more often than agents that do not |
 | **4. Help** | It tells you, and the agent you start, what you left open. It also sees work done outside a chat | Eight of ten things it lists are really still open |
 | **5. Talk** | A chat of its own, with your memory beside it, that replaces the one in your editor | Nine out of ten of your messages in a week are typed here |
 | **6. Direct** | An architect that plans and hands work to other agents | You approve its suggestions without changes most of the time |
+
+Stage 3 was first meant to predict your choices. It does that no better than an agent that knows nothing about you when it comes to taste, so taste is always asked, never guessed. What it does do is make agents work your way.
 
 More about the later stages is in [STAGE-4.md](STAGE-4.md), [STAGE-5.md](STAGE-5.md) and [STAGE-6.md](STAGE-6.md).
 
