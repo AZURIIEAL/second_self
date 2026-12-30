@@ -8,7 +8,7 @@ from typing import Final
 
 ROOT: Final = Path(__file__).resolve().parent.parent / "src"
 PACKAGE: Final = "second_self"
-AREAS: Final = {"work", "memory", "character", "direction"}
+AREAS: Final = {"work", "memory", "character", "conversation", "direction"}
 
 # Pure tools. Anything that touches files, a database, the network or the clock is left out.
 PURE: Final = {"bisect", "collections", "dataclasses", "datetime", "enum", "itertools", "math", "operator", "re", "statistics", "typing"}

@@ -2,12 +2,12 @@
 
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+
+from second_self.conversation.infrastructure.claude_code.program import find_claude
 
 MODEL = os.environ.get("EVALUATION_MODEL", "sonnet")
 AT_ONCE = 10
@@ -41,10 +41,7 @@ def _ask(prompt: str) -> str:
 
 
 def claude() -> str:
-    """From the path, or the one inside the VS Code extension."""
-    extensions = (Path.home() / ".vscode/extensions").glob("anthropic.claude-code-*/resources/native-binary/claude*")
-    newest = sorted(extensions, key=lambda file: file.stat().st_mtime)
-    found = shutil.which("claude") or (str(newest[-1]) if newest else None)
+    found = find_claude()
     if found is None:
         raise RuntimeError("Claude Code is needed for this, and was not found.")
     return found

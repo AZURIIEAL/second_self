@@ -2,6 +2,7 @@
 
 import { ago, clock, counted, day, editInPlace, el, icon, projectName, say } from "./dom.js";
 import { markdown } from "./markdown.js";
+import { continueSession } from "./chat.js";
 import { ask, change } from "./server.js";
 
 /** @typedef {import("./types").State} State */
@@ -127,6 +128,7 @@ export function memoriesView(refresh) {
 /** @param {ThreadDetail} work @param {(what: string, given?: Record<string, string | boolean>) => Promise<void>} act @returns {HTMLElement[]} */
 function conversation({ thread, exchanges }, act) {
   const title = el("h1", {}, thread.name);
+  const last = exchanges.at(-1);
   const rename = () => editInPlace(title, "Name of this work", (name) => void act("rename", { name }));
   return [
     el("header", {},
@@ -134,6 +136,7 @@ function conversation({ thread, exchanges }, act) {
       title,
       el("p", { class: "meta" }, el("i", { class: `dot ${thread.layer}` }), `${NAMES[thread.layer]}, ${projectName(thread.project)}, ${counted(thread.messages, "message")}, last ${ago(thread.last_at)}${thread.unfinished ? ", not committed" : ""}`),
       el("div", { class: "actions" },
+        last && el("button", { type: "button", click: () => void continueSession(last.session) }, icon("chat"), "Continue in a chat"),
         el("button", { type: "button", click: () => void act("pin", { pinned: !thread.pinned }) }, icon("pin"), thread.pinned ? "Unpin" : "Keep active"),
         el("button", { type: "button", click: () => void act("finish") }, icon("done"), "Mark as done"),
         el("button", { type: "button", click: rename }, icon("rename"), "Rename"))),

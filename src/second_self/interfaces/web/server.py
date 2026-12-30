@@ -3,29 +3,35 @@
 import json
 import sys
 import traceback
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import asdict, is_dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from threading import Lock
-from typing import Final
+from typing import Final, TypeAlias
 from urllib.parse import parse_qsl, urlsplit
 
 from second_self.character.application.errors import CharacterError
+from second_self.conversation.application.errors import ConversationError
 from second_self.interfaces.arguments import WrongValue
 from second_self.interfaces.web.api import Api
-from second_self.interfaces.web.guard import HEADERS, is_allowed
+from second_self.interfaces.web.chat_api import ChatApi
+from second_self.interfaces.web.given import Given
+from second_self.interfaces.web.guard import HEADERS, KEY, is_allowed
+from second_self.interfaces.web.key import fits
 from second_self.work.application.errors import WorkError
 
 _ADDRESS: Final = "127.0.0.1"
-_LARGEST: Final = 100_000  # bytes in one change
+_LARGEST: Final = 2_000_000  # bytes in one change: a long log can be pasted into a chat
 _KINDS: Final = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".svg": "image/svg+xml",
 }
+_Actions: TypeAlias = Mapping[str, Callable[[Given], object]]
 _PAGE: Final = files("second_self.interfaces.web") / "static"
 
 
@@ -35,9 +41,11 @@ class WebServer(ThreadingHTTPServer):
     # On Windows this would let two programs answer at the same address.
     allow_reuse_address = sys.platform != "win32"
 
-    def __init__(self, api: Api, port: int) -> None:
+    def __init__(self, api: Api, chats: ChatApi, port: int, key: str) -> None:
         super().__init__((_ADDRESS, port), _Visit)
         self.api = api
+        self.chats = chats
+        self.key = key
         self.one_at_a_time = Lock()  # a browser asks for several things at once, but there is one memory
 
     def handle_error(self, request: object, client_address: object) -> None:
@@ -47,7 +55,12 @@ class WebServer(ThreadingHTTPServer):
 
     @property
     def url(self) -> str:
-        return f"http://{_ADDRESS}:{self.server_port}/"
+        return page_address(self.server_port, self.key)
+
+
+def page_address(port: int, key: str) -> str:
+    # What follows the '#' stays in the browser: it is not sent, and not written down anywhere on the way.
+    return f"http://{_ADDRESS}:{port}/#key={key}"
 
 
 class _Visit(BaseHTTPRequestHandler):
@@ -60,7 +73,8 @@ class _Visit(BaseHTTPRequestHandler):
         if not is_allowed("GET", dict(self.headers), self.server.server_port):
             self._send_json(HTTPStatus.FORBIDDEN, {"error": "Open this page on the computer it runs on."})
         elif asked.path.startswith("/api/"):
-            self._answer(self.server.api.questions, asked.path, dict(parse_qsl(asked.query)))
+            api, chats = self.server.api, self.server.chats
+            self._answer(api.questions, chats.questions, asked.path, dict(parse_qsl(asked.query)))
         else:
             self._send_file(asked.path.lstrip("/") or "index.html")
 
@@ -75,22 +89,27 @@ class _Visit(BaseHTTPRequestHandler):
         except ValueError:
             given = None
         if isinstance(given, dict):
-            self._answer(self.server.api.changes, self.path, given)
+            self._answer(self.server.api.changes, self.server.chats.changes, self.path, given)
         else:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "That could not be read."})
 
     def log_message(self, format: str, *args: object) -> None:
         """Say nothing: a line for every request would only bury real problems."""
 
-    def _answer(self, actions: Mapping[str, object], path: str, given: Mapping[str, object]) -> None:
-        action = actions.get(path.removeprefix("/api/"))
-        if not callable(action):
+    def _answer(self, of_memory: _Actions, of_chats: _Actions, path: str, given: Given) -> None:
+        if not fits(self.headers.get(KEY, ""), self.server.key):
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Open this page with: second-self ui"})
+            return
+        name = path.removeprefix("/api/")
+        action = of_chats.get(name) or of_memory.get(name)
+        if action is None:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "There is nothing here."})
             return
+        turn: AbstractContextManager[object] = nullcontext() if name in of_chats else self.server.one_at_a_time
         try:
-            with self.server.one_at_a_time:
-                found: object = action(given)
-        except (WrongValue, WorkError, CharacterError) as error:
+            with turn:
+                found = action(given)
+        except (WrongValue, WorkError, CharacterError, ConversationError) as error:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
         except Exception as error:  # one bad answer must not take the page down
             traceback.print_exc(file=sys.stderr)

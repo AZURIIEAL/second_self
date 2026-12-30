@@ -83,7 +83,7 @@ Stage 6 adds `direction/` beside these. Create it when that stage begins, not be
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - Git is only ever asked, never told: nothing here may change a project of the developer (`git/command.py`).
-- The page answers only this machine and only itself (`web/guard.py`). It shows text as text, never as HTML.
+- The page answers only this machine and only itself (`web/guard.py`), and only with the key of this start (`web/key.py`). It shows text as text, never as HTML.
 - `data/` is never committed. Tests use invented text, never real history.
 
 ## Checks
@@ -103,6 +103,8 @@ node --test tests/interfaces/web/
 ```
 
 After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude, and after a change to what agents are told, `python -m evaluation.ways_of_working`. If a score moves, say so.
+
+After a change to how the chat talks to Claude Code, or an update of Claude Code, run `python -m evaluation.talk`. It says what still works.
 
 When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 

@@ -8,6 +8,7 @@ class Exchange:
     """One message the developer sent, and what came of it."""
 
     id: str
+    session: str  # the conversation it was said in
     at: float  # seconds since 1970
     asked: str
     outcome: str  # what the agent reported at the end

@@ -38,6 +38,11 @@ function fill(element, properties, children) {
 }
 
 const DRAWINGS = {
+  chat: "M4 5h16v11H11l-4.5 4v-4H4Z",
+  add: "M12 5v14M5 12h14",
+  stop: "M7 7h10v10H7Z",
+  close: "M6 6l12 12M18 6 6 18",
+  send: "M12 19V5M6 11l6-6 6 6",
   now: "M12 12h.01M12 7a5 5 0 1 0 5 5M12 2.5A9.5 9.5 0 1 0 21.5 12",
   memories: "M4 6h16M4 12h16M4 18h10",
   you: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",
@@ -56,7 +61,7 @@ export function icon(name) {
 
 /** The name of the folder, which is what a project is called. @param {string} path */
 export function projectName(path) {
-  return path.slice(path.lastIndexOf("/") + 1) || path;
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 }
 
 /** @param {number} seconds since 1970 */

@@ -1,10 +1,11 @@
 /** Start the page: choose what to show, and keep it up to date. */
 
+import { chatView } from "./chat.js";
 import { developerView } from "./developer.js";
 import { el, icon, say } from "./dom.js";
 import { memoriesView } from "./memories.js";
 import { nowView } from "./now.js";
-import { ask } from "./server.js";
+import { Refused, ask } from "./server.js";
 
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./types").View} View */
@@ -12,7 +13,7 @@ import { ask } from "./server.js";
 const AGENTS_EVERY = 2000; // milliseconds
 const WORK_EVERY = 10000; // reading new history takes longer, and changes less
 const OPEN_EVERY = 30000; // this asks git about every project
-const PAGES = /** @type {const} */ ([["now", "Now"], ["memories", "Memories"], ["you", "About you"]]);
+const PAGES = /** @type {const} */ ([["chat", "Chat"], ["now", "Now"], ["memories", "Memories"], ["you", "About you"]]);
 
 const main = /** @type {HTMLElement} */ (document.querySelector("main"));
 const theme = /** @type {HTMLButtonElement} */ (document.querySelector("#theme"));
@@ -20,7 +21,7 @@ const links = PAGES.map(([page, name]) => el("a", { href: `#/${page}` }, icon(pa
 document.querySelector(".pages")?.append(...links);
 
 /** @type {State} */
-let state = { work: { current: null, threads: [] }, agents: [], open: { ends: [], own_commits: [] } };
+let state = { work: { current: null, threads: [] }, sessions: [], agents: [], chats: [], open: { ends: [], own_commits: [] } };
 let known = false;
 let lost = false;
 /** @type {View | null} */
@@ -35,11 +36,19 @@ function learn(news) {
   if (known && changed.length === 0) return;
   known = true;
   state = { ...state, ...Object.fromEntries(changed) };
+  const waiting = state.chats.filter((chat) => chat.state === "waiting").length;
+  document.title = waiting ? `(${waiting}) Second Self` : "Second Self";
   view?.update(state);
 }
 
-const readAgents = async () => learn({ agents: /** @type {State["agents"]} */ (await ask("agents")) });
-const readWork = async () => learn({ work: /** @type {State["work"]} */ (await ask("work")) });
+async function readAgents() {
+  const [chats, agents] = await Promise.all([ask("chats"), ask("agents")]);
+  learn({ chats: /** @type {State["chats"]} */ (chats), agents: /** @type {State["agents"]} */ (agents) });
+}
+async function readWork() {
+  const work = await ask("work"); // this reads new history, which the list of chats is made from
+  learn({ work: /** @type {State["work"]} */ (work), sessions: /** @type {State["sessions"]} */ (await ask("sessions")) });
+}
 const readOpen = async () => learn({ open: /** @type {State["open"]} */ (await ask("open")) });
 
 function show() {
@@ -48,12 +57,13 @@ function show() {
   const project = new URLSearchParams(query).get("project") ?? "";
   if (page !== shown) {
     shown = page;
-    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : nowView(readOpen);
+    view?.leave?.();
+    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : page === "now" ? nowView(readOpen) : chatView();
     main.replaceChildren(view.element);
     if (known) view.update(state);
   }
   view?.go?.(id, project);
-  for (const [n, link] of links.entries()) link.toggleAttribute("aria-current", PAGES[n]?.[0] === (page || "now"));
+  for (const [n, link] of links.entries()) link.toggleAttribute("aria-current", PAGES[n]?.[0] === (page || "chat"));
 }
 
 /** Repeat for as long as somebody looks. @param {() => Promise<void>} read @param {number} every */
@@ -65,6 +75,7 @@ async function follow(read, every) {
         await read();
         lost = false;
       } catch (error) {
+        if (error instanceof Refused && error.status === 401) return lockedOut();
         if (!lost) say(error instanceof TypeError ? "Second Self has stopped. Start it again with: second-self ui" : error);
         lost = true;
         wait = Math.min(every, 2000);
@@ -72,6 +83,15 @@ async function follow(read, every) {
     }
     await new Promise((done) => setTimeout(done, wait));
   }
+}
+
+/** Every start of the program has its own key, so a page from before cannot be used any more. */
+function lockedOut() {
+  view?.leave?.();
+  main.replaceChildren(el("div", { class: "empty" }, el("div", {},
+    el("h1", {}, "This page is from an earlier start"),
+    el("p", { class: "lead" }, "To keep other programs out, it only works when Second Self opens it. Run this:"),
+    el("pre", {}, el("code", {}, "second-self ui")))));
 }
 
 function nameTheme() {

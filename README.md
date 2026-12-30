@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stages 2 to 4.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed.
+**Now: stages 2 to 5.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed. **Stage 5, talk, has begun:** you can hold your chats with Claude here instead of in your editor.
 
 ## Set it up
 
@@ -54,13 +54,16 @@ Second Self runs no AI model of its own, so reading and sorting your history cos
 second-self ui
 ```
 
-This opens a page in your browser, and runs until you stop it with Ctrl+C.
+This opens a page in your browser, and runs until you stop it with Ctrl+C. Run it again to open the page once more.
 
+- **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
 - **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. **Left open** lists questions you never answered, changes nobody committed and tests that fail. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A blue ring marks where an agent is.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
 
-The page is only for this computer: it answers nobody else, loads nothing from the internet, and other websites cannot read or change it. Agents are found through the small file Claude Code keeps for each open session. That file is not an official interface, so an update of Claude Code can break this part.
+A chat runs the Claude Code you already have, with your login and your settings, so it needs no key and counts towards your plan. What you say is remembered like everything else, and Claude knows you from its first answer. For that it waits until Second Self is connected, which makes the first answer about three seconds slower. In **Auto**, Claude decides what is safe and asks about the rest. **Ask me first** asks before every change, and **Only plan** changes nothing. Chats run in the program, so you can close the page and come back. They end when you stop the program.
+
+The page is only for this computer: it answers nobody else, loads nothing from the internet, and other websites cannot read or change it. Every start has its own secret key, so an old tab stops working after a restart. Agents are found through the small file Claude Code keeps for each open session. That file is not an official interface, so an update of Claude Code can break this part. The same is true for the chat: `python -m evaluation.talk` shows whether it still works.
 
 ## Use it from the command line
 
@@ -109,6 +112,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 | `work/` | Follows the work: which thread a message belongs to, how warm it is, when you drift or juggle. Also reads the history, removes passwords and keys, and keeps the local database |
 | `memory/` | Remembers: decides what an agent is told, and searches the past |
 | `character/` | Knows you: what you prefer, and the proof for it |
+| `conversation/` | Lets you talk to Claude: open chats, what happens in them, and the Claude Code behind each |
 | `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents |
 | `bootstrap.py` | Connects all of it |
 
@@ -120,7 +124,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 
 ## Privacy
 
-Everything stays in `data/`, which git ignores, and Mnemosyne itself sends nothing anywhere. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne sends nothing by itself. What you say in a chat goes to Claude, through your own Claude Code, just as it does from VS Code. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
 

@@ -1,13 +1,15 @@
 """Who may use the page? Only the page itself, opened on this machine.
 
-The page shows private history, and any website open in the same browser can send requests to
-this machine. Two checks keep them out: a request has to be addressed to this machine by
-name, and a change has to come from the page.
+The page shows private history and can let an agent change files, and any website open in the
+same browser can send requests to this machine. Three checks keep them out: a request has to be
+addressed to this machine by name, a change has to come from the page, and all of it has to
+show the key of this start (`key.py`).
 """
 
 from collections.abc import Mapping
 from typing import Final
 
+KEY: Final = "X-Second-Self-Key"
 HEADERS: Final[Mapping[str, str]] = {
     # The page can load nothing from elsewhere, so what it shows cannot leak that way either.
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

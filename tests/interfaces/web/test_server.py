@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import replace
 from http.client import HTTPConnection
@@ -8,12 +9,19 @@ from pathlib import Path
 from socket import create_connection
 from threading import Thread
 
-from second_self.bootstrap import following, knowing, remembering
+from second_self.bootstrap import following, knowing, remembering, talking
+from second_self.conversation.domain.models.ids import RequestId, SessionId
+from second_self.conversation.domain.models.question import Question
+from second_self.conversation.domain.models.request import Request
 from second_self.interfaces.web.api import Api
+from second_self.interfaces.web.chat_api import ChatApi
 from second_self.interfaces.web.server import WebServer
 from second_self.work.infrastructure.sqlite.database import connect
 from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
+from tests.conversation.fakes import FakeAssistant
 from tests.work.samples import login, pay
+
+KEY = "the-key"
 
 
 class WebServerTest(unittest.TestCase):
@@ -25,7 +33,10 @@ class WebServerTest(unittest.TestCase):
         self.database = database
         SqliteTurnRepository(database).save([login(1), pay(2), pay(3)])
         work = following(database, Path(folder.name))
-        self.server = WebServer(Api(work, remembering(work), knowing(database, work)), port=0)
+        self.claude = FakeAssistant()
+        chats = ChatApi(talking(work, Path(folder.name), self.claude))
+        self.server = WebServer(Api(work, remembering(work), knowing(database, work)), chats, 0, KEY)
+        self.folder = folder.name
         self.addCleanup(self.server.server_close)
         serving = Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         serving.start()
@@ -36,11 +47,11 @@ class WebServerTest(unittest.TestCase):
     def visit(self, method: str, path: str, body: str | None = None, **headers: str) -> tuple[int, str]:
         named = {name.replace("_", "-"): value for name, value in headers.items()}
         with closing(HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)) as connection:
-            connection.request(method, path, body, {"Host": self.host} | named)
+            connection.request(method, path, body, {"Host": self.host, "X-Second-Self-Key": KEY} | named)
             answer = connection.getresponse()
             return answer.status, answer.read().decode()
 
-    def change(self, what: str, **given: str | bool) -> tuple[int, str]:
+    def change(self, what: str, **given: str | bool | dict[str, str]) -> tuple[int, str]:
         return self.visit("POST", f"/api/{what}", json.dumps(given), Origin=f"http://{self.host}", Content_Type="application/json")
 
     def test_the_page_and_its_parts(self) -> None:
@@ -76,7 +87,7 @@ class WebServerTest(unittest.TestCase):
         self.assertEqual(self.change("settle", id="t1", settled="yes")[0], 400)
 
     def test_a_browser_may_ask_for_everything_at_once(self) -> None:
-        busy = WebServer(self.server.api, port=0)  # it listens, but has not begun to answer
+        busy = WebServer(self.server.api, self.server.chats, 0, KEY)  # it listens, but has not begun to answer
         self.addCleanup(busy.server_close)
         for _ in range(40):
             self.addCleanup(create_connection(("127.0.0.1", busy.server_port), timeout=0.5).close)
@@ -86,6 +97,54 @@ class WebServerTest(unittest.TestCase):
             with self.subTest(body):
                 self.assertEqual(status, 400)
                 self.assertTrue(json.loads(body)["error"])
+
+    def test_a_chat_can_be_held(self) -> None:
+        status, body = self.change("chat/start", folder=self.folder, mode="auto", text="Hello")
+        self.assertEqual(status, 200, body)
+        id, line = json.loads(body)["id"], self.claude.lines[0]
+        line.claude.began(SessionId("s9"))
+        line.claude.asked(Request(RequestId("r1"), "?", questions=(Question("Tea?", (), several=False),)))
+        self.assertEqual([chat["state"] for chat in json.loads(self.visit("GET", "/api/chats")[1])], ["waiting"])
+        self.assertEqual(self.change("chat/allow", id=id, request="r1", remember=False, answers={"Tea?": "Green"})[0], 200)
+        line.claude.answered("Green it is")
+        news = json.loads(self.visit("GET", f"/api/chat?id={id}&since=0")[1])
+        self.assertEqual([entry["kind"] for entry in news["entries"]], ["said", "request", "answer"])
+        self.assertEqual(news["entries"][1]["questions"][0]["picked"], "Green")
+        for what, given in {"say": {"text": "More"}, "mode": {"mode": "ask"}, "stop": {}, "close": {}}.items():
+            with self.subTest(what):
+                self.assertEqual(self.change(f"chat/{what}", id=id, **given)[0], 200)
+        self.assertTrue(line.closed)
+        self.assertEqual(self.change("chat/say", id=id, text="More")[0], 400)
+
+    def test_following_a_chat_keeps_nobody_waiting(self) -> None:
+        id = json.loads(self.change("chat/start", folder=self.folder, mode="auto", text="Hello")[1])["id"]
+        seen = json.loads(self.visit("GET", f"/api/chat?id={id}&since=0")[1])["version"]
+        with ThreadPoolExecutor(1) as pool:
+            waiting = pool.submit(self.visit, "GET", f"/api/chat?id={id}&since={seen}")
+            self.assertEqual(self.visit("GET", "/api/work")[0], 200)  # the memory answers meanwhile
+            self.assertFalse(waiting.done())
+            self.claude.lines[0].claude.answered("Hi")
+            self.assertIn("Hi", waiting.result(timeout=5)[1])
+
+    def test_earlier_conversations_are_listed(self) -> None:
+        SqliteTurnRepository(self.database).save([replace(pay(9, session="s2"), title="Payments")])
+        found = json.loads(self.visit("GET", "/api/sessions")[1])
+        self.assertEqual([(s["id"], s["messages"]) for s in found], [("s2", 1), ("s1", 3)])
+        self.assertEqual(found[0]["name"], "Payments")
+        self.assertTrue(found[1]["name"].startswith("fix the login form"))
+        self.assertEqual(self.change("chat/continue", session="s2", mode="auto")[0], 400)  # its file is not there
+
+    def test_nothing_happens_without_the_key(self) -> None:
+        for shown in ("", "the-ke", "another"):
+            with self.subTest(shown):
+                self.assertEqual(self.visit("GET", "/api/work", X_Second_Self_Key=shown)[0], 401)
+                started = self.visit(
+                    "POST", "/api/chat/start", json.dumps({"folder": self.folder, "mode": "auto", "text": "Hello"}),
+                    Origin=f"http://{self.host}", Content_Type="application/json", X_Second_Self_Key=shown,
+                )  # fmt: skip
+                self.assertEqual(started[0], 401)
+        self.assertEqual(self.claude.opened, [])
+        self.assertEqual(self.server.url, f"http://{self.host}/#key={KEY}")
 
     def test_other_websites_are_kept_out(self) -> None:
         port = self.server.server_port

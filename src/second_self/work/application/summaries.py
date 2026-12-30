@@ -39,6 +39,7 @@ def detail_thread(picture: WorkPicture, thread: Thread) -> ThreadDetail:
 def _exchange(turn: Turn) -> Exchange:
     return Exchange(
         id=turn.id,
+        session=turn.session,
         at=turn.at,
         asked=turn.text,
         outcome=turn.outcome or turn.reply,  # history from before outcomes were kept only has the reply

@@ -1,6 +1,6 @@
 # Stage 5: talk to it
 
-Nothing here is built yet. [PLAN.md](PLAN.md) holds the idea; this is how to get there.
+Step 1 is built, steps 2 and 3 are not. [PLAN.md](PLAN.md) holds the idea; this is how to get there.
 
 ## What you get
 
@@ -38,7 +38,7 @@ Second Self does not become an AI. It runs the Claude Code you already have, onc
 
 Your last 677 messages, all typed in VS Code, decide what comes first.
 
-### Step 1. A chat you can work in
+### Step 1. A chat you can work in (built)
 
 - Pick a project, start a chat, read the answer as it is written.
 - See what Claude is doing, with the changes to each file.
@@ -46,13 +46,14 @@ Your last 677 messages, all typed in VS Code, decide what comes first.
 - Auto mode, which 556 of your messages used, and a card with the question when it does need permission.
 - Continue an earlier chat, including those from VS Code.
 
-**It works when** you get through a normal working day in it.
+Answering questions by picking an option belonged to step 2, but came along. So did `/compact` and other slash commands you type out.
+
+**It works when** you get through a normal working day in it. That is still to be seen.
 
 ### Step 2. What you would miss
 
 - Paste a picture (13 times).
-- Answer questions by picking an option (17 times).
-- Slash commands: you use `/loop`, `/compact` and `/impeccable`.
+- See the slash commands while you type: you use `/loop`, `/compact` and `/impeccable`.
 - Choose the model.
 - Open a file in VS Code by clicking it.
 
@@ -76,8 +77,8 @@ A new area, `conversation/`, with the same layers as the others. Its port `Assis
 
 | Risk | What guards against it |
 | --- | --- |
-| Another program or website talks to Claude through the page | Today the page can only change memories. With a chat it can change your files, so every start gets its own secret key that the page must show |
+| Another program or website talks to Claude through the page | Every start gets its own secret key that the page must show |
 | Closing the page stops the work | Chats run in the program, not in the page. Open it again and they are still there |
-| The same chat is open here and in VS Code | It warns you, because two at once would mix up the conversation |
-| An update of Claude Code changes how it talks | Only the adapter knows. A test holds a short conversation and shows at once what broke |
+| The same chat is open here and in VS Code | It goes on as a copy here and says so, because two at once would mix up the conversation |
+| An update of Claude Code changes how it talks | Only the adapter knows how it talks. `python -m evaluation.talk` holds a few short conversations and shows what broke |
 | It never gets as good as the VS Code panel | The panel stays installed. After step 1 you know whether it is worth going on |

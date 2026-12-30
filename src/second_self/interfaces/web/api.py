@@ -1,15 +1,13 @@
 """What the page can ask for, and what it can change."""
 
 from collections.abc import Callable, Mapping
-from typing import TypeAlias
 
 from second_self.character.application.character_actions import CharacterActions
-from second_self.interfaces.arguments import WrongValue, required_text
+from second_self.interfaces.arguments import required_text
+from second_self.interfaces.web.given import Given, yes_or_no
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.work.application.errors import NothingRemembered
 from second_self.work.application.work_actions import WorkActions
-
-Given: TypeAlias = Mapping[str, object]
 
 
 class Api:
@@ -22,6 +20,7 @@ class Api:
         self.questions: Mapping[str, Callable[[Given], object]] = {
             "agents": lambda given: work.see_agents.execute(),
             "work": self._all_work,
+            "sessions": lambda given: work.see_sessions.execute(),
             "open": lambda given: {"ends": work.see_open.execute(), "own_commits": work.see_own_commits.execute()},
             "thread": lambda given: work.show.execute(required_text(given, "id")),
             "search": lambda given: memory.search.execute(required_text(given, "question")),
@@ -29,7 +28,7 @@ class Api:
         }
         self.changes: Mapping[str, Callable[[Given], object]] = {
             "pin": self._pin,
-            "settle": lambda given: work.settle.execute(required_text(given, "id"), _yes_or_no(given, "settled")),
+            "settle": lambda given: work.settle.execute(required_text(given, "id"), yes_or_no(given, "settled")),
             "finish": lambda given: work.finish.execute(required_text(given, "id")),
             "rename": lambda given: work.rename.execute(required_text(given, "id"), required_text(given, "name")),
             "agree": lambda given: character.confirm.execute(required_text(given, "id")),
@@ -50,12 +49,6 @@ class Api:
             return {"current": None, "threads": []}
 
     def _pin(self, given: Given) -> object:
-        self._work.pin.execute(required_text(given, "id"), pinned=_yes_or_no(given, "pinned"))
+        self._work.pin.execute(required_text(given, "id"), pinned=yes_or_no(given, "pinned"))
         return None
 
-
-def _yes_or_no(given: Given, name: str) -> bool:
-    value = given.get(name)
-    if not isinstance(value, bool):
-        raise WrongValue(f"'{name}' has to be true or false.")
-    return value

@@ -17,6 +17,24 @@ from second_self.character.application.use_cases.know_developer import KnowDevel
 from second_self.character.application.use_cases.note_trait import NoteTrait
 from second_self.character.application.use_cases.reject_trait import RejectTrait
 from second_self.character.infrastructure.sqlite.trait_repository import SqliteTraitRepository
+from second_self.conversation.application.chat_maker import ChatMaker
+from second_self.conversation.application.conversation_actions import ConversationActions
+from second_self.conversation.application.open_chats import OpenChats
+from second_self.conversation.application.use_cases.close_chat import CloseChat
+from second_self.conversation.application.use_cases.continue_chat import ContinueChat
+from second_self.conversation.application.use_cases.decide_request import DecideRequest
+from second_self.conversation.application.use_cases.end_chats import EndChats
+from second_self.conversation.application.use_cases.follow_chat import FollowChat
+from second_self.conversation.application.use_cases.say_in_chat import SayInChat
+from second_self.conversation.application.use_cases.see_chats import SeeChats
+from second_self.conversation.application.use_cases.start_chat import StartChat
+from second_self.conversation.application.use_cases.stop_chat import StopChat
+from second_self.conversation.application.use_cases.switch_mode import SwitchMode
+from second_self.conversation.domain.ports.assistant import Assistant
+from second_self.conversation.infrastructure.claude_code.claude_code import ClaudeCode
+from second_self.conversation.infrastructure.claude_code.program import find_claude
+from second_self.conversation.infrastructure.claude_code.transcripts import ClaudeCodeTranscripts
+from second_self.conversation.infrastructure.folders_on_disk import FoldersOnDisk
 from second_self.interfaces.cli.arguments import parse_arguments
 from second_self.interfaces.cli.commands import run
 from second_self.interfaces.mcp.introduction import Introduction
@@ -27,7 +45,9 @@ from second_self.interfaces.mcp.tools.note_about_developer import NoteAboutDevel
 from second_self.interfaces.mcp.tools.recall_work import RecallWorkTool
 from second_self.interfaces.mcp.tools.search_memory import SearchMemoryTool
 from second_self.interfaces.web.api import Api
-from second_self.interfaces.web.server import WebServer
+from second_self.interfaces.web.chat_api import ChatApi
+from second_self.interfaces.web.key import keep_key, kept_key, new_key
+from second_self.interfaces.web.server import WebServer, page_address
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.memory.application.use_cases.brief_agent import BriefAgent
 from second_self.memory.application.use_cases.glance_at_work import GlanceAtWork
@@ -50,6 +70,8 @@ from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
 from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
+from second_self.work.application.use_cases.see_running_sessions import SeeRunningSessions
+from second_self.work.application.use_cases.see_sessions import SeeSessions
 from second_self.work.application.use_cases.settle_question import SettleQuestion
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
@@ -77,6 +99,10 @@ def database_file() -> Path:
     return data_folder() / "second-self.db"
 
 
+def usual_history() -> Path:
+    return Path.home() / ".claude" / "projects"
+
+
 @contextmanager
 def open_work(history: Path | None = None) -> Iterator[WorkActions]:
     with closing(connect(database_file())) as database:
@@ -85,7 +111,7 @@ def open_work(history: Path | None = None) -> Iterator[WorkActions]:
 
 def following(database: sqlite3.Connection, history: Path | None = None) -> WorkActions:
     """`history` is where Claude Code keeps its sessions, if that is not the usual place."""
-    history = history or Path.home() / ".claude" / "projects"
+    history = history or usual_history()
     turns = SqliteTurnRepository(database)
     corrections = SqliteCorrectionRepository(database)
     marks = SqliteMarkRepository(database)
@@ -102,6 +128,8 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
         catch_up=CatchUp(sync, NoticeSaves(pictures, trees, saves, time.time)),
         see_current=SeeCurrentWork(pictures),
         see_agents=SeeAgents(watcher, pictures),
+        see_running=SeeRunningSessions(watcher),
+        see_sessions=SeeSessions(pictures),
         see_open=SeeOpenEnds(pictures, trees, watcher, settled),
         see_own_commits=SeeOwnCommits(pictures, GitCommitLog()),
         settle=SettleQuestion(pictures, settled),
@@ -143,6 +171,23 @@ def knowing(database: sqlite3.Connection, work: WorkActions) -> CharacterActions
     )
 
 
+def talking(work: WorkActions, history: Path | None = None, assistant: Assistant | None = None) -> ConversationActions:
+    chats, folders = OpenChats(), FoldersOnDisk()
+    maker = ChatMaker(chats, assistant or ClaudeCode(find_claude), work.see_running.execute, time.time)
+    return ConversationActions(
+        see=SeeChats(chats),
+        follow=FollowChat(chats),
+        start=StartChat(maker, folders, chats),
+        resume=ContinueChat(maker, folders, chats, ClaudeCodeTranscripts(history or usual_history())),
+        say=SayInChat(chats),
+        stop=StopChat(chats),
+        decide=DecideRequest(chats),
+        switch=SwitchMode(chats),
+        close=CloseChat(chats),
+        end=EndChats(chats),
+    )
+
+
 def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServer:
     folder = str(Path.cwd())
     return McpServer(
@@ -157,18 +202,29 @@ def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServe
     )
 
 
-def show_page(api: Api, port: int, quietly: bool) -> None:
+def show_page(api: Api, chats: ConversationActions, port: int, quietly: bool) -> None:
     """Serve the page until it is stopped."""
+    file = data_folder() / "page-key.json"
     try:
-        server = WebServer(api, port)
+        server = WebServer(api, ChatApi(chats), port, new_key())
     except OSError:
-        raise SystemExit(f"Port {port} is taken. Is it open already, at http://127.0.0.1:{port}? If not, use --port.") from None
+        key = kept_key(file, port)
+        if key is None:
+            raise SystemExit(f"Port {port} is taken by another program. Use --port to choose another one.") from None
+        print(f"It is running already, at {page_address(port, key)}")
+        if not quietly:
+            webbrowser.open(page_address(port, key))
+        return
+    keep_key(file, server.server_port, server.key)
     with server:
-        print(f"Your memory is at {server.url}  (Ctrl+C to stop)", flush=True)
+        print(f"Second Self is at {server.url}  (Ctrl+C to stop)", flush=True)
         if not quietly:
             webbrowser.open(server.url)
-        with suppress(KeyboardInterrupt):
-            server.serve_forever()
+        try:
+            with suppress(KeyboardInterrupt):
+                server.serve_forever()
+        finally:
+            chats.end.execute()
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -181,6 +237,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         if typed.command == "mcp":
             agent_server(memory, character).serve(sys.stdin.buffer, sys.stdout.buffer)
         elif typed.command == "ui":
-            show_page(Api(work, memory, character), typed.port, typed.quietly)
+            show_page(Api(work, memory, character), talking(work, typed.source), typed.port, typed.quietly)
         else:
             run(typed, work, memory, character)

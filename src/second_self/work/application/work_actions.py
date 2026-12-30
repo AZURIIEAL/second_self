@@ -15,6 +15,8 @@ from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
 from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
+from second_self.work.application.use_cases.see_running_sessions import SeeRunningSessions
+from second_self.work.application.use_cases.see_sessions import SeeSessions
 from second_self.work.application.use_cases.settle_question import SettleQuestion
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
@@ -28,6 +30,8 @@ class WorkActions:
     catch_up: CatchUp
     see_current: SeeCurrentWork
     see_agents: SeeAgents
+    see_running: SeeRunningSessions
+    see_sessions: SeeSessions
     see_open: SeeOpenEnds
     see_own_commits: SeeOwnCommits
     settle: SettleQuestion

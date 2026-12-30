@@ -21,6 +21,7 @@ export interface Decision {
 
 export interface Exchange {
   id: string;
+  session: string;
   at: number;
   asked: string;
   outcome: string;
@@ -64,6 +65,55 @@ export interface OwnCommit {
   subject: string;
 }
 
+export interface SessionSummary {
+  id: string;
+  name: string;
+  project: string;
+  last_at: number;
+  messages: number;
+}
+
+export type Mode = "auto" | "ask" | "plan";
+
+export interface ChatSummary {
+  id: string;
+  name: string;
+  folder: string;
+  mode: Mode;
+  state: "idle" | "working" | "waiting";
+  session: string | null;
+  last_at: number;
+}
+
+export interface ChatQuestion {
+  text: string;
+  options: { label: string; about: string }[];
+  several: boolean;
+  picked: string;
+}
+
+export interface ChatEntry {
+  number: number;
+  kind: "said" | "answer" | "step" | "request" | "note";
+  text: string;
+  title: string;
+  detail: string;
+  lines: string[];
+  added: number;
+  removed: number;
+  output: string;
+  state: "" | "running" | "done" | "failed" | "stopped" | "open" | "allowed" | "refused" | "withdrawn";
+  request: string;
+  questions: ChatQuestion[];
+  can_remember: boolean;
+}
+
+export interface ChatNews {
+  chat: ChatSummary;
+  version: number;
+  entries: ChatEntry[];
+}
+
 export interface FoundWork {
   work: { id: string; name: string; project: string; layer: ThreadSummary["layer"]; last_at: number; messages: number };
   excerpts: { id: string; at: number; asked: string; outcome: string; decided: string[] }[];
@@ -87,7 +137,9 @@ export interface Work {
 /** Everything the page knows at this moment. */
 export interface State {
   work: Work;
+  sessions: SessionSummary[];
   agents: AgentAtWork[];
+  chats: ChatSummary[];
   open: { ends: OpenEnd[]; own_commits: OwnCommit[] };
 }
 
@@ -97,4 +149,6 @@ export interface View {
   update(state: State): void;
   /** Show another part of the same page, and keep what was typed. */
   go?(id: string | null, project: string): void;
+  /** Another page is shown instead. */
+  leave?(): void;
 }
