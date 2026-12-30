@@ -85,15 +85,12 @@
 .first .locks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); column-gap: 44px; }
 
 /* On the map: a lock beside the name. A closed one always shows, an open one while you point at the project. */
-@media (min-width: 821px) { .map > svg { overflow: visible; } }
 .map .legend .icon { width: 15px; height: 15px; }
-.map .named > rect { fill: transparent; }
-.map g.lock { cursor: pointer; opacity: 0; transition: opacity var(--quick); outline: none; }
+.map g.lock { cursor: pointer; opacity: 0; }
 .map g.lock path { fill: none; stroke: var(--ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .map g.lock rect { fill: transparent; stroke: none; }
-.map .named:hover g.lock, .map .named.near g.lock, .map g.lock.shut, .map g.lock:focus-visible { opacity: 1; }
+.map g.lock:is(.near, .shut) { opacity: 1; }
 .map g.lock:hover rect { fill: var(--hover); }
-.map g.lock:focus-visible rect { stroke: var(--ink); stroke-width: 2; }
 .map g.lock.shut .body { fill: var(--ink); }
 @media (hover: none) { .map g.lock { opacity: 1; } }
 

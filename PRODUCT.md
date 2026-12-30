@@ -30,7 +30,7 @@ It succeeds when a new session needs no explaining, and when nine out of ten mes
 
 ## Operating Context
 
-- Pages: Chat (the first), Now, Memories, About you.
+- Pages: Now (the first), Chat, Memories, About you.
 - Agents work for minutes to hours. The developer starts one, looks away, and comes back to see whether it is their turn.
 - The conversation contains long Markdown answers, code, diffs, command output, and messages typed quickly with many spelling mistakes. Names of work are often a whole typed sentence.
 - About 140 pieces of work in 17 projects today, most of it archived; two to four are warm at a time.

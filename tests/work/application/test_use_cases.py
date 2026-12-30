@@ -12,6 +12,7 @@ from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
 from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
+from second_self.work.application.use_cases.see_ties import SeeTies
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.domain.models.ids import SessionId
@@ -82,6 +83,13 @@ class UseCasesTest(unittest.TestCase):
         empty = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits, MemorySavePoints())
         with self.assertRaises(NothingRemembered):
             SeeCurrentWork(empty).execute()
+
+    def test_work_that_used_the_same_files_is_tied(self) -> None:
+        self.assertEqual(SeeTies(self.pictures).execute().ties, ())  # login and payments share nothing
+        self.turns.save([turn(5, "write the notes for the release of next month", ["d:/app/notes.md", "d:/app/login.py"], session="s2")])
+        found = SeeTies(self.pictures).execute()
+        self.assertEqual([(tie.one, tie.other, tie.files) for tie in found.ties], [("t1", "t5", ("d:/app/login.py",))])
+        self.assertEqual([(file.path, set(file.threads)) for file in found.files], [("d:/app/login.py", {"t1", "t5"})])
 
     def test_finished_work_moves_to_the_archive(self) -> None:
         FinishThread(self.pictures, self.marks, lambda: 1000.0).execute("t1")

@@ -206,7 +206,7 @@ Figtree is a tight geometric sans. It stands in for Satoshi, which the world nam
 
 ### Hierarchy
 
-- **Display** (600, 38px, -0.032em): only "New chat" on the empty first page. 24px on a phone.
+- **Display** (600, 38px, -0.032em): only "New chat" on an empty chat. 24px on a phone.
 - **Headline** (600, 30px, -0.032em): the name of a page. 24px on a phone and above a list.
 - **Title** (600, 20, 18 and 17px, -0.02em): the name of one memory, a section, a chat.
 - **Answer** (400, 15.5px, 1.62): what an agent said, at most 72 characters wide.
@@ -214,7 +214,7 @@ Figtree is a tight geometric sans. It stands in for Satoshi, which the world nam
 - **Control** (500, 14px): buttons, lists to pick from, steps.
 - **Detail** (400, 13px): project, date, count.
 - **Caption** (400, 11.5px): only the page names under their icons.
-- On the map, letters are measured in the units of the drawing (16.5, or 19 on a phone), not in pixels.
+- On the map: 13.5px for projects, 14px for active work and for what is around you, 12.5px for the rest, 16px for the work in the middle, and 11.5px for the file on a line.
 - **Code** (400, 13px): without joined signs, so that `!=` stays two signs.
 
 ### Named Rules
@@ -225,9 +225,9 @@ Figtree is a tight geometric sans. It stands in for Satoshi, which the world nam
 
 - The names of the pages stand on the bare ground (208px). Beside them is the sheet, with 14px of ground around it.
 - Chat and Memories are one sheet, split by a hairline: a list (296px, 344px) and what was said, in one centred column of 764px.
-- Now and About you lie on the ground itself. Now begins with a band of agents between two lines, each at least 300px wide. Below it: what was left open beside the map. About you puts the claim on the left and your own words, the proof, on the right.
-- Steps in width: under 1440px Now has one column; under 1180px the pages become a rail of 84px with their names under the icons; under 820px that rail is a bar at the bottom (58px) and one thing fills the screen.
-- The names on the map stay at 11px or more, except in a window lower than about 600px.
+- Now and About you lie on the ground itself. Now begins with a band of agents between two lines, each at least 300px wide. Below it is one sheet with the map, as high as the window allows, and beside it a list of 336px. About you puts the claim on the left and your own words, the proof, on the right.
+- Steps in width: when Now is narrower than 960px, the list goes under the map; under 1180px the pages become a rail of 84px with their names under the icons; under 820px that rail is a bar at the bottom (58px) and one thing fills the screen.
+- On the map the islands move closer together before any letter gets smaller. Under 620px dots have no names until you point at them, and the map gets higher.
 
 ## Elevation & Depth
 
@@ -277,7 +277,13 @@ A darker edge than any button, so you see where you can type. Focus makes the ed
 
 ### The map
 
-The middle is now. Rings count messages since. A dot greys with distance, a lime ring is an agent at work, an ink ring is an agent that waits for you.
+Every project is an island: a flat patch of `--quiet` with its name above it. Every piece of work is a dot. It is bigger the more was said, and greys with distance. A lime ring is an agent at work, an ink ring is an agent that waits for you.
+
+- **A line** means that two pieces of work used the same files. It is dashed where it goes from one project to another, and turns to ink for what you point at or stand in front of.
+- **In front of something**: the work or the file you clicked goes to the middle, and what belongs to it stands around it, the closest at the top. The dots walk there (380ms), so that you do not lose sight of them. Back, All work and Escape lead out again.
+- **Names** are written where they cover nothing. What is near comes first, and the rest shows its name when you point at it. Only work with an agent always has its name.
+- **Beside it** is a list that scrolls by itself: what needs you, or what is known about the work you clicked. Everything on the map can be reached there or by the search, without a pointer.
+- **It keeps still**: an island stays where it was, also tomorrow. The browser remembers the places for each size of window (`anchors.js`). They only change when everything could be much further apart otherwise.
 
 ## Do's and Don'ts
 
@@ -286,7 +292,7 @@ The middle is now. Rings count messages since. A dot greys with distance, a lime
 - **Do** say every state in a word as well as a mark.
 - **Do** keep text at 4.5:1 and marks at 3:1 or better, by day and by night.
 - **Do** let long text wrap, or show that it goes on.
-- **Do** keep movement to 150ms for a touch, and to the ring and the drifting dots for the rest. With reduced motion nothing turns.
+- **Do** keep movement to 150ms for a touch, and to the ring and the dots that walk for the rest. With reduced motion nothing turns.
 
 ### Don't:
 

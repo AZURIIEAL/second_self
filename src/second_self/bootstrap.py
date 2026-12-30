@@ -125,6 +125,7 @@ from second_self.work.application.use_cases.see_open_ends import SeeOpenEnds
 from second_self.work.application.use_cases.see_own_commits import SeeOwnCommits
 from second_self.work.application.use_cases.see_running_sessions import SeeRunningSessions
 from second_self.work.application.use_cases.see_sessions import SeeSessions
+from second_self.work.application.use_cases.see_ties import SeeTies
 from second_self.work.application.use_cases.settle_question import SettleQuestion
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
@@ -188,6 +189,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
         see_sessions=SeeSessions(pictures),
         see_open=SeeOpenEnds(pictures, trees, watcher, settled),
         see_own_commits=SeeOwnCommits(pictures, GitCommitLog()),
+        see_ties=SeeTies(pictures),
         settle=SettleQuestion(pictures, settled),
         list_projects=ListProjects(turns, moves),
         list_threads=ListThreads(pictures),

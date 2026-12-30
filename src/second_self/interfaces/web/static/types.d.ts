@@ -195,9 +195,29 @@ export interface Work {
   threads: ThreadSummary[];
 }
 
+/** Two pieces of work that used the same files. The rarer the file, the stronger the tie. */
+export interface WorkTie {
+  one: string;
+  other: string;
+  strength: number;
+  files: string[];
+}
+
+/** A file, and every piece of work that read or changed it. */
+export interface SharedFile {
+  path: string;
+  threads: string[];
+}
+
+export interface TiedWork {
+  ties: WorkTie[];
+  files: SharedFile[];
+}
+
 /** Everything the page knows at this moment. */
 export interface State {
   work: Work;
+  tied: TiedWork;
   sessions: SessionSummary[];
   agents: AgentAtWork[];
   chats: ChatSummary[];
@@ -210,7 +230,7 @@ export interface View {
   element: HTMLElement;
   update(state: State): void;
   /** Show another part of the same page, and keep what was typed. */
-  go?(id: string | null, project: string): void;
+  go?(id: string | null, project: string, file: string): void;
   /** Another page is shown instead. */
   leave?(): void;
 }

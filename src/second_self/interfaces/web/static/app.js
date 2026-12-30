@@ -18,7 +18,7 @@ const WORK_EVERY = 10000; // reading new history takes longer, and changes less
 const OPEN_EVERY = 30000; // this asks git about every project
 const TEAM_EVERY = 2000;
 const WHILE_ANSWERING = 700; // so that every step of an answer can be seen
-const PAGES = /** @type {const} */ ([["chat", "Chat"], ["now", "Now"], ["memories", "Memories"], ["team", "Team"], ["you", "About you"]]);
+const PAGES = /** @type {const} */ ([["now", "Now"], ["chat", "Chat"], ["memories", "Memories"], ["team", "Team"], ["you", "About you"]]);
 
 const main = /** @type {HTMLElement} */ (document.querySelector("main"));
 const theme = /** @type {HTMLButtonElement} */ (document.querySelector("#theme"));
@@ -27,7 +27,7 @@ document.querySelector(".pages")?.append(...links);
 document.querySelector(".local")?.prepend(icon("lock"));
 
 /** @type {State} */
-let state = { work: { current: null, threads: [] }, sessions: [], agents: [], chats: [], open: { ends: [], own_commits: [] }, team: { group: null, people: [], invitation: null, projects: [], busy: [], waiting: 0, suggested_name: "", problem: "" } };
+let state = { work: { current: null, threads: [] }, tied: { ties: [], files: [] }, sessions: [], agents: [], chats: [], open: { ends: [], own_commits: [] }, team: { group: null, people: [], invitation: null, projects: [], busy: [], waiting: 0, suggested_name: "", problem: "" } };
 let known = false;
 let lost = false;
 /** @type {View | null} */
@@ -68,8 +68,11 @@ async function readAgents() {
   learn({ chats: /** @type {State["chats"]} */ (chats), agents: /** @type {State["agents"]} */ (agents) });
 }
 async function readWork() {
-  const work = await ask("work"); // this reads new history, which the list of chats is made from
-  learn({ work: /** @type {State["work"]} */ (work), sessions: /** @type {State["sessions"]} */ (await ask("sessions")) });
+  const work = /** @type {State["work"]} */ (await ask("work")); // this reads new history, which everything else is made from
+  // The ties are the largest answer of all, and they only change when the work does.
+  const same = JSON.stringify(work) === JSON.stringify(state.work);
+  const [sessions, tied] = await Promise.all([ask("sessions"), same ? state.tied : ask("ties")]);
+  learn({ work, sessions: /** @type {State["sessions"]} */ (sessions), tied: /** @type {State["tied"]} */ (tied) });
 }
 const readTeam = async () => learn({ team: /** @type {State["team"]} */ (await ask("team")) });
 const readOpen = async () => learn({ open: /** @type {State["open"]} */ (await ask("open")) });
@@ -77,16 +80,16 @@ const readOpen = async () => learn({ open: /** @type {State["open"]} */ (await a
 function show() {
   const [path = "", query = ""] = location.hash.replace(/^#\//, "").split("?");
   const [page = "", id = null] = path.split("/");
-  const project = new URLSearchParams(query).get("project") ?? "";
+  const given = new URLSearchParams(query);
   if (page !== shown) {
     shown = page;
     view?.leave?.();
-    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : page === "team" ? teamView(readTeam) : page === "now" ? nowView(readOpen, readTeam) : chatView();
+    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : page === "team" ? teamView(readTeam) : page === "chat" ? chatView() : nowView(readOpen, readWork, readTeam);
     main.replaceChildren(view.element);
     if (known) view.update(state);
   }
-  view?.go?.(id, project);
-  for (const [n, link] of links.entries()) link.toggleAttribute("aria-current", PAGES[n]?.[0] === (page || "chat"));
+  view?.go?.(id, given.get("project") ?? "", given.get("file") ?? "");
+  for (const [n, link] of links.entries()) link.toggleAttribute("aria-current", PAGES[n]?.[0] === (page || "now"));
 }
 
 /** Repeat for as long as somebody looks. @param {() => Promise<void>} read @param {() => number} pause */
