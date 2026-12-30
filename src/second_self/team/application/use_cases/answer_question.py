@@ -148,6 +148,7 @@ class AnswerQuestion:
     ) -> tuple[Answer | None, str]:
         locked = self._projects.access().locked
         memory = self._remember.execute(question.text, project, locked)
+        question.thread = memory.found[0].work.id if memory.found else None  # until it says what it used
         folder = self._scratch.make()
         try:
             version = self._copy.execute(project, folder, question.branch or None, locked)
@@ -187,7 +188,7 @@ class AnswerQuestion:
 
 def _with_known_work(answer: Answer, memory: ProjectMemory, question: Question) -> Answer:
     """Only work it was really given counts as what it relied on."""
-    given = {found.work.id: found.work.name for found in memory.found} | {work.id: work.name for work in memory.latest}
+    given = {found.work.id: found.work.name for found in memory.found} | {latest.work.id: latest.work.name for latest in memory.latest}
     used = tuple(id for id in dict.fromkeys(answer.used) if id in given)
     for id in used:
         question.look(Step("", f"{REMEMBERED}{given[id][:120]}"))

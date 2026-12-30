@@ -27,7 +27,7 @@ class QuestionTest(unittest.TestCase):
             (True, False, QuestionState.ANSWERED, False),
             (True, True, QuestionState.PREPARED, True),
             (False, False, QuestionState.UNSURE, True),
-            (False, True, QuestionState.UNSURE, True),
+            (False, True, QuestionState.PREPARED, True),
         ):
             with self.subTest(known=known, first_ask_me=first_ask_me):
                 asked = question()

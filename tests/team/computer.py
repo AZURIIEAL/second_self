@@ -57,6 +57,9 @@ class Computer:
         with self.team() as team:
             return team.see.execute()
 
+    def locked(self) -> list[str]:
+        return [project.path for project in self.see().projects if project.locked]
+
     def log(self) -> list[LogLine]:
         with self.team() as team:
             return list(team.read_log.execute().lines)

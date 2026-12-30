@@ -6,12 +6,13 @@ from second_self.memory.application.dto.excerpt import Excerpt
 from second_self.memory.application.dto.found_work import FoundWork
 from second_self.memory.application.dto.project_memory import ProjectMemory
 from second_self.memory.application.dto.work_in_brief import WorkInBrief
+from second_self.memory.application.dto.work_in_detail import WorkInDetail
 
 
 def memory_text(memory: ProjectMemory) -> str:
     parts = [_found(work) for work in memory.found]
     if memory.latest:
-        parts.append("## Worked on last, whether it has to do with the question or not\n" + "\n".join(map(_brief, memory.latest)))
+        parts.append("## Worked on last, whether it has to do with the question or not\n" + "\n".join(map(_latest, memory.latest)))
     return "\n\n".join(parts)
 
 
@@ -19,8 +20,8 @@ def _found(found: FoundWork) -> str:
     return f"## {_name(found.work)}\n" + "\n".join(map(_excerpt, found.excerpts))
 
 
-def _brief(work: WorkInBrief) -> str:
-    return f"- {_name(work)}"
+def _latest(work: WorkInDetail) -> str:
+    return "\n".join((f"### {_name(work.work)}", *map(_excerpt, work.excerpts)))
 
 
 def _name(work: WorkInBrief) -> str:

@@ -66,6 +66,12 @@ class TeamApiTest(unittest.TestCase):
     def change(self, what: str, **given: str | bool) -> tuple[int, object]:
         return self.visit(self.page, "POST", f"/api/{what}", json.dumps(given))
 
+    def locked(self) -> list[object]:
+        projects = self.see()["projects"]
+        assert isinstance(projects, list)
+        self.assertEqual({project["name"] for project in projects}, {"app", "cv"})
+        return [project["path"] for project in projects if project["locked"]]
+
     def first(self, of: Mapping[str, object], name: str) -> Mapping[str, object]:
         many = of[name]
         assert isinstance(many, list) and many and isinstance(many[0], dict)
@@ -73,7 +79,7 @@ class TeamApiTest(unittest.TestCase):
 
     def test_a_whole_life_of_a_group(self) -> None:
         before = self.see()
-        self.assertEqual((before["group"], before["people"], before["locked"], before["problem"]), (None, [], [], ""))
+        self.assertEqual((before["group"], before["people"], before["problem"], self.locked()), (None, [], "", []))
         self.assertEqual(self.change("team/start", name="Studio Two", me="Abe")[0], 200)
         self.assertEqual(self.change("team/invite")[0], 200)
         invitation = self.see()["invitation"]
@@ -107,10 +113,10 @@ class TeamApiTest(unittest.TestCase):
 
     def test_a_lock_is_given_and_taken_and_written_down(self) -> None:
         self.assertEqual(self.change("lock", project="d:/cv", locked=True)[0], 200)
-        self.assertEqual(self.see()["locked"], ["d:/cv"])
+        self.assertEqual(self.locked(), ["d:/cv"])
         self.assertEqual(self.first(self.see("log"), "lines")["kind"], "locked")
         self.assertEqual(self.change("lock", project="d:/cv", locked=False)[0], 200)
-        self.assertEqual(self.see()["locked"], [])
+        self.assertEqual(self.locked(), [])
 
     def test_mistakes_are_explained(self) -> None:
         wrong: list[tuple[str, dict[str, str | bool]]] = [
@@ -140,7 +146,7 @@ class TeamApiTest(unittest.TestCase):
     def test_none_of_it_works_without_the_key(self) -> None:
         self.assertEqual(self.visit(self.page, "GET", "/api/team", key="wrong")[0], 401)
         self.assertEqual(self.visit(self.page, "POST", "/api/lock", '{"project": "d:/cv", "locked": true}', key="")[0], 401)
-        self.assertEqual(self.see()["locked"], [])
+        self.assertEqual(self.locked(), [])
 
     def test_the_log_comes_in_pages(self) -> None:
         for n in range(30):

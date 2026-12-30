@@ -1,3 +1,4 @@
+from second_self.team.application.dto.shared_project import SharedProject
 from second_self.team.domain.models.access import Access
 from second_self.team.domain.ports.access_repository import AccessRepository
 from second_self.team.domain.services.project_names import names_of
@@ -23,6 +24,11 @@ class SharedProjects:
     def open(self) -> list[str]:
         """The latest first."""
         return self.access().open_among(self.all())
+
+    def overview(self) -> tuple[SharedProject, ...]:
+        """For the developer, who decides about each of them."""
+        access, names = self.access(), {path: name for name, path in names_of(self.all()).items()}
+        return tuple(SharedProject(path, names[path], not access.allows(path)) for path in self.all())
 
     def names(self) -> tuple[str, ...]:
         """What the open ones are called outside this computer."""

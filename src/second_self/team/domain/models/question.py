@@ -64,8 +64,9 @@ class Question:
         self._close(QuestionState.REFUSED, answer=told, why=why.value)
 
     def settle(self, answer: Answer, at: float, first_ask_me: bool) -> None:
-        state = QuestionState.PREPARED if first_ask_me else QuestionState.ANSWERED
-        self._close(state if answer.known else QuestionState.UNSURE, answer=answer.text)
+        """With `first_ask_me` nothing goes out yet, not even that the agent does not know."""
+        known = QuestionState.ANSWERED if answer.known else QuestionState.UNSURE
+        self._close(QuestionState.PREPARED if first_ask_me else known, answer=answer.text)
         self.seconds, self.tokens = at - self.at, answer.tokens
         self.thread = answer.used[0] if answer.used else None
 

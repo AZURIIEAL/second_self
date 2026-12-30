@@ -101,7 +101,7 @@ from second_self.team.infrastructure.sqlite.invitation_repository import SqliteI
 from second_self.team.infrastructure.sqlite.log import SqliteLog
 from second_self.team.infrastructure.sqlite.member_repository import SqliteMemberRepository
 from second_self.team.infrastructure.sqlite.post_box import SqlitePostBox
-from second_self.team.infrastructure.throwaway_folders import ThrowawayFolders
+from second_self.team.infrastructure.throwaway_folders import ThrowawayFolders, is_throwaway
 from second_self.work.application.picture_reader import PictureReader
 from second_self.work.application.use_cases.catch_up import CatchUp
 from second_self.work.application.use_cases.copy_project import CopyProject
@@ -176,7 +176,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
     saves = SqliteSavePointRepository(database)
     settled = SqliteSettledRepository(database)
     pictures = PictureReader(turns, corrections, marks, moves, revisits, saves)
-    watcher = ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history)
+    watcher = ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history, ignore=is_throwaway)
     trees = GitWorkingTrees()
     sync = SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns)
     return WorkActions(
@@ -258,7 +258,7 @@ def with_others(
     answerer: Answerer | None = None,
 ) -> TeamActions:
     """`under_way` is shared by everybody who can stop an answer. `port` is for a group that begins now."""
-    clock, clean = time.time, redact_and_count
+    clock, clean, scratch = time.time, redact_and_count, ThrowawayFolders()
     group, members = SqliteGroupRepository(database), SqliteMemberRepository(database)
     invitations, box, log = SqliteInvitationRepository(database), SqlitePostBox(database), SqliteLog(database)
     projects = SharedProjects(SqliteAccessRepository(database), work.list_projects, work.find_today)
@@ -285,11 +285,11 @@ def with_others(
         welcome=WelcomeNewcomer(group, members, invitations, newcomers, greeting, post, log, clock),
         greeting=ReceiveGreeting(group, members, greeting, post, box, log, under_way, clock),
         answer=AnswerQuestion(
-            group, members, projects, log, under_way, memory.remember_project, work.copy, ThrowawayFolders(), answerer,
+            group, members, projects, log, under_way, memory.remember_project, work.copy, scratch, answerer,
             clean, clock,
         ),
         keep_in_touch=keep_in_touch,
-        tidy_up=TidyUp(log, under_way, clock),
+        tidy_up=TidyUp(log, under_way, scratch, clock),
     )  # fmt: skip
 
 

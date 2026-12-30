@@ -1,7 +1,9 @@
 /** Draw the map of everything you worked on, with the running agents on it. */
 
-import { counted, day, el, projectName, svg } from "./dom.js";
+import { counted, day, el, icon, projectName, svg } from "./dom.js";
 import { EDGE, layOut } from "./layout.js";
+import { ProjectNames } from "./names.js";
+import { isAtWork } from "./questions.js";
 
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./layout.js").Dot} Dot */
@@ -13,7 +15,10 @@ const REACH = 22; // how close the pointer has to come to a dot
 const LAYERS = /** @type {const} */ ([["active", "Active"], ["recent", "Recent"], ["archive", "Archive"]]);
 
 export class MemoryMap {
-  constructor() {
+  /** @param {() => Promise<void>} refresh reads again what is locked */
+  constructor(refresh) {
+    this.names = new ProjectNames(refresh, (lock, locked, words) => this.explain(lock, locked, words));
+    this.explaining = false; // the tip is about a lock, and not about work
     /** @type {Dot[]} */
     this.dots = [];
     this.width = WIDTH;
@@ -24,19 +29,21 @@ export class MemoryMap {
     this.agents = svg("g");
     this.picture = svg(
       "svg",
-      { role: "img", "aria-label": "Map of your work. The same work is listed under Memories.",
+      { role: "group", "aria-label": "Map of your work. The same work is listed under Memories.",
         pointermove: (event) => this.point(/** @type {PointerEvent} */ (event)), pointerleave: () => this.show(null),
         click: (event) => this.open(/** @type {PointerEvent} */ (event)) },
-      this.back, this.front, this.agents,
+      this.back, this.front, this.agents, this.names.element,
     );
     this.tip = el("div", { class: "tip", hidden: true });
     const legend = LAYERS.map(([layer, name]) => el("span", {}, el("i", { class: `dot ${layer}` }), name));
     const agents = [el("span", {}, el("i", { class: "dot here" }), "An agent at work"), el("span", {}, el("i", { class: "dot here idle" }), "An agent, your turn")];
-    this.element = el("div", { class: "map" }, this.picture, this.tip, el("div", { class: "legend" }, ...legend, ...agents));
+    this.element = el("div", { class: "map" }, this.picture, this.tip, el("div", { class: "legend" }, ...legend, ...agents, el("span", {}, icon("lock"), "Locked, only for you")));
   }
 
   /** @param {State} state */
-  update({ work, agents }) {
+  update({ work, agents: own, team }) {
+    // Your agent that answers somebody else is on the map too, at the work it was given.
+    const agents = [...own, ...team.busy.filter(isAtWork).map(({ thread }) => ({ thread, working: true }))];
     const { dots, labels, rings } = layOut(work.threads);
     this.dots = dots;
     this.width = NARROW.matches ? EDGE + 14 : WIDTH;
@@ -48,10 +55,8 @@ export class MemoryMap {
         svg("text", { y: -radius + 4, class: "scale", "text-anchor": "middle" }, String(messages)),
       ]),
       ...(rings.length ? [svg("text", { y: -EDGE - 18, class: "scale", "text-anchor": "middle" }, "messages ago")] : []),
-      ...(NARROW.matches ? [] : labels).map(({ project, x, y, side }) =>
-        svg("a", { href: `#/memories?project=${encodeURIComponent(project)}`, class: "project" },
-          svg("text", { y, "text-anchor": side }, ...twoLines(projectName(project)).map((part, n) => svg("tspan", { x, dy: n * 17 }, part))))),
     );
+    this.names.update(NARROW.matches ? [] : labels, new Set(team.projects.filter(({ locked }) => locked).map(({ path }) => path)));
     const there = new Set(dots.map((dot) => dot.thread.id));
     for (const [id, mark] of this.drawn) if (!there.has(id)) this.drawn.delete(id), mark.remove();
     for (const dot of dots) this.draw(dot);
@@ -95,13 +100,16 @@ export class MemoryMap {
   /** @param {PointerEvent} event */
   open(event) {
     const dot = this.nearest(event);
-    if (dot && !(event.target instanceof Element && event.target.closest("a"))) location.hash = `#/memories/${dot.thread.id}`;
+    if (dot && !(event.target instanceof Element && event.target.closest(".named"))) location.hash = `#/memories/${dot.thread.id}`;
   }
 
   /** Point one out, here or from a list elsewhere on the page. @param {string | null} id */
   show(id) {
     for (const [other, mark] of this.drawn) mark.classList.toggle("shown", other === id);
     const dot = this.dots.find(({ thread }) => thread.id === id);
+    this.names.pointAt(dot?.thread.project ?? null);
+    if (!dot && this.explaining) return;
+    this.explaining = false;
     const matrix = this.picture.getScreenCTM();
     this.tip.hidden = !dot;
     this.picture.classList.toggle("can-open", Boolean(dot));
@@ -109,17 +117,26 @@ export class MemoryMap {
     const { thread } = dot;
     const when = thread.quiet_for ? `${counted(thread.quiet_for, "message")} ago, ${day(thread.last_at)}` : "You are on this now";
     this.tip.replaceChildren(el("strong", {}, thread.name), el("span", {}, `${projectName(thread.project)}, ${counted(thread.messages, "message")}`), el("span", {}, when));
-    const frame = this.element.getBoundingClientRect();
     const at = new DOMPoint(dot.x, dot.y).matrixTransform(matrix);
-    this.tip.style.left = `${Math.min(Math.max(at.x - frame.left, 130), frame.width - 130)}px`;
-    this.tip.style.top = `${at.y - frame.top}px`;
-    this.tip.classList.toggle("below", dot.y < -150);
-    this.tip.style.setProperty("--away", `${(dot.size + 10) * matrix.a}px`);
+    this.placeTip(at.x, at.y, (dot.size + 10) * matrix.a, dot.y < -150);
   }
-}
 
-/** A long name is broken at its last dash. @param {string} name @returns {string[]} */
-function twoLines(name) {
-  const dash = Math.max(name.lastIndexOf("-"), name.lastIndexOf("_"));
-  return name.length > 18 && dash > 0 ? [name.slice(0, dash + 1), name.slice(dash + 1)] : [name];
+  /** Say what a lock means while it is pointed at. @param {Element | null} lock @param {boolean} locked @param {string} words */
+  explain(lock, locked, words) {
+    this.explaining = lock !== null;
+    this.tip.hidden = lock === null;
+    if (!lock) return;
+    this.tip.replaceChildren(el("strong", {}, locked ? "Only you" : "Open to your group"), el("span", {}, words));
+    const { left, width, top } = lock.getBoundingClientRect();
+    this.placeTip(left + width / 2, top, 6, false);
+  }
+
+  /** @param {number} x in the window @param {number} y @param {number} away @param {boolean} below */
+  placeTip(x, y, away, below) {
+    const frame = this.element.getBoundingClientRect();
+    this.tip.style.left = `${Math.min(Math.max(x - frame.left, 130), frame.width - 130)}px`;
+    this.tip.style.top = `${y - frame.top}px`;
+    this.tip.style.setProperty("--away", `${away}px`);
+    this.tip.classList.toggle("below", below);
+  }
 }

@@ -42,6 +42,11 @@ class RunningAgentsTest(unittest.TestCase):
         self.did({"type": "tool_use", "id": "x", "name": "Edit", "input": {"file_path": "D:\\app\\Login.py"}})
         self.assertEqual(self.running(), [RunningAgent(SessionId("one"), "D:\\app", True, 9.0, "Editing login.py", ())])
 
+    def test_agents_that_are_shown_in_another_way_are_left_out(self) -> None:
+        self.opened()
+        ignoring = ClaudeCodeAgents(self.sessions, self.history, lambda: self.now, self.open_pids.__contains__, lambda folder: folder == "D:\\app")
+        self.assertEqual((len(self.running()), ignoring.running()), (1, []))
+
     def test_steps_are_told_in_words(self) -> None:
         self.opened()
         self.assertEqual(self.doing("Bash", command="ls", description="List the files"), "List the files")

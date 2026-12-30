@@ -158,12 +158,14 @@ class AskingTest(unittest.TestCase):
         told = self.sam.ask("Abe")
         self.assertEqual((told.state, told.answer), ("waiting", ""))
         self.assertEqual(self.abe.see().waiting, 1)
+        prepared, self.abe.agent.answer = self.abe.questions()[0], Answer("I found the key to the safe, but not that.", False, (), 5)
+        self.assertEqual(self.sam.ask("Abe").answer, "")  # what it is not sure about does not go out either
         with self.abe.team() as team:
-            team.decide.send(self.abe.questions()[0].id, "Use `login()`.")
+            team.decide.send(prepared.id, "Use `login()`.")
         self.sam.greet_everybody()
-        (there,), (here,) = self.sam.questions(), self.abe.questions()
+        there, here = self.sam.questions()[1], self.abe.questions()[1]
         self.assertEqual((there.state, there.answer), ("answered", "Use `login()`."))
-        self.assertEqual((here.state, here.by_hand, self.abe.see().waiting), ("answered", False, 0))
+        self.assertEqual((here.state, here.by_hand, self.abe.see().waiting), ("answered", False, 1))
 
     def test_the_developer_answers_what_the_agent_could_not(self) -> None:
         self.abe.agent.answer = Answer("I found nothing about refunds.", False, (), 5)
@@ -268,10 +270,10 @@ class AskingTest(unittest.TestCase):
         self.abe.lock("d:/cv")
         with self.abe.team() as team:
             team.lock._projects._find_today._moves.save("d:/cv", "d:/letters")
-        self.assertEqual(self.abe.see().locked, ("d:/letters",))
+        self.assertEqual(self.abe.locked(), ["d:/letters"])
         self.assertEqual(self.sam.ask("Abe", "letters").state, "refused")
         self.abe.lock("d:/letters", locked=False)
-        self.assertEqual(self.abe.see().locked, ())
+        self.assertEqual(self.abe.locked(), [])
 
     def test_only_projects_that_exist_can_be_locked(self) -> None:
         for name in ("app", "d:/App", "d:/gone", ""):

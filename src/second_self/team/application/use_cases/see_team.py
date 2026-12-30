@@ -44,7 +44,7 @@ class SeeTeam:
             invitation=InvitationView(write_code(invitation), invitation.until, invitation.address)
             if invitation and invitation.is_valid(now)
             else None,
-            locked=tuple(sorted(self._projects.access().locked)),
+            projects=self._projects.overview(),
             busy=tuple(line_of(question) for question in unfinished if question.is_open),
             waiting=sum(question.needs_developer for question in unfinished),
             suggested_name="" if group else self._suggest_name(),

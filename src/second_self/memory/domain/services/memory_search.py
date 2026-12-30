@@ -17,14 +17,16 @@ _PLACES: Final = 0.3
 
 _REPEATING: Final = 1.2  # how soon repeating a word stops adding anything
 _LENGTH: Final = 0.6  # how much a long text is held back
-_COVERED: Final = 0.2  # the share of a question that a memory must speak to
+COVERED: Final = 0.2  # with less in common, it is found by chance
 
 
 class MemorySearch:
     """Finds memories by their words (BM25), forgiving misspelled ones."""
 
-    def __init__(self, memories: Sequence[Memory]) -> None:
+    def __init__(self, memories: Sequence[Memory], covering: float = COVERED) -> None:
+        """`covering` is the share of a question that a memory must speak to."""
         self._memories = memories
+        self._covering = covering
         self._strength: dict[str, dict[int, float]] = defaultdict(dict)  # word -> memory -> how present it is
         for weight, texts in (
             (_ASKED, [memory.asked for memory in memories]),
@@ -63,7 +65,7 @@ class MemorySearch:
                 scores[index] += worth
                 covered[index] += telling
         found = [Match(self._memories[i], score, covered[i] / whole) for i, score in scores.items()]
-        return sorted((match for match in found if match.covers >= _COVERED), key=lambda match: -match.score)
+        return sorted((match for match in found if match.covers >= self._covering), key=lambda match: -match.score)
 
     def _read(self, weight: float, texts: Sequence[Sequence[str]]) -> None:
         usual = sum(map(len, texts)) / len(texts) if any(texts) else 1.0

@@ -33,11 +33,14 @@ class ClaudeCodeAgents(AgentWatcher):
         history: Path,
         clock: Callable[[], float] = time.time,
         alive: Callable[[int], bool] = is_running,
+        ignore: Callable[[str], bool] = lambda folder: False,
     ) -> None:
+        """`ignore` knows the folders of agents that are shown in another way."""
         self._sessions = sessions
         self._history = history
         self._clock = clock
         self._alive = alive
+        self._ignore = ignore
 
     def running(self) -> list[RunningAgent]:
         return [agent for file in sorted(self._sessions.glob("*.json")) if (agent := self._agent(file))]
@@ -53,7 +56,7 @@ class ClaudeCodeAgents(AgentWatcher):
         since = found.get("statusUpdatedAt") or found.get("startedAt")
         if not (isinstance(pid, int) and isinstance(session, str) and isinstance(folder, str)):
             return None
-        if not isinstance(since, int) or not self._alive(pid):
+        if not isinstance(since, int) or self._ignore(folder) or not self._alive(pid):
             return None
         log = next(self._history.glob(f"*/{session}.jsonl"), None)
         step = _latest_step(log) if log else None

@@ -3,6 +3,7 @@
 import { ago, counted, duration, el, icon, projectName } from "./dom.js";
 import { MemoryMap } from "./map.js";
 import { openCard } from "./open.js";
+import { act, isAtWork } from "./questions.js";
 import { NAMES, agentMark } from "./states.js";
 
 /** @typedef {import("./types").State} State */
@@ -11,9 +12,9 @@ import { NAMES, agentMark } from "./states.js";
 
 const OWN = 4;
 
-/** @param {() => Promise<void>} readOpen @returns {import("./types").View} */
-export function nowView(readOpen) {
-  const map = new MemoryMap();
+/** @param {() => Promise<void>} readOpen @param {() => Promise<void>} readTeam @returns {import("./types").View} */
+export function nowView(readOpen, readTeam) {
+  const map = new MemoryMap(readTeam);
   const agents = el("section", { class: "agents", "aria-label": "Agents" });
   const open = openCard(readOpen);
   const warm = el("div", { class: "rows" });
@@ -35,9 +36,10 @@ export function nowView(readOpen) {
   return {
     element,
     update(state) {
-      const working = state.agents.filter((agent) => agent.working).length;
+      const visits = state.team.busy.filter(isAtWork);
+      const working = state.agents.filter((agent) => agent.working).length + visits.length;
       summary.replaceChildren(working ? `${counted(working, "agent")} working` : "No agent is working");
-      agents.replaceChildren(...(state.agents.length ? state.agents.map(agentCard) : [nobody()]));
+      agents.replaceChildren(...visits.map((line) => visitCard(line, readTeam)), ...state.agents.map(agentCard), ...(working || state.agents.length ? [] : [nobody()]));
       map.update(state);
       open.update(state);
       const commits = state.open.own_commits;
@@ -63,6 +65,15 @@ function agentCard(agent) {
     ...agent.helpers.map((helper) => el("p", { class: "doing helper" }, icon("arrow"), el("span", {}, helper))),
     agent.thread && el("a", { class: "go", href: `#/memories/${agent.thread}` }, "Open this work"),
   );
+}
+
+/** Your agent, while it answers the agent of somebody else. @param {import("./types").LogLine} line @param {() => Promise<void>} refresh */
+function visitCard(line, refresh) {
+  return el("article", { class: "cell" },
+    el("div", { class: "top" }, agentMark("working"), el("h2", {}, `Answering ${line.person}`), el("p", {}, el("strong", {}, NAMES.working), ` on ${projectName(line.project)}`)),
+    el("p", { class: "asked" }, line.question),
+    line.doing && el("p", { class: "doing" }, icon("arrow"), el("span", {}, line.doing)),
+    el("div", { class: "links" }, el("a", { class: "go", href: "#/team" }, "See it"), el("button", { type: "button", class: "plain", click: () => void act("team/stop", { id: line.id }, refresh) }, "Stop")));
 }
 
 function nobody() {
