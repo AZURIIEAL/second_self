@@ -10,10 +10,14 @@ from second_self.work.application.use_cases.pin_thread import PinThread
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
+from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
+from second_self.work.domain.models.ids import SessionId
+from second_self.work.domain.models.running_agent import RunningAgent
 from tests.work.memory import (
+    FixedAgents,
     FixedHistory,
     MemoryCorrections,
     MemoryMarks,
@@ -21,7 +25,7 @@ from tests.work.memory import (
     MemoryRevisits,
     MemoryTurns,
 )
-from tests.work.samples import login, pay, turn
+from tests.work.samples import PAY, login, pay, turn
 
 
 class UseCasesTest(unittest.TestCase):
@@ -48,6 +52,17 @@ class UseCasesTest(unittest.TestCase):
         self.assertEqual((work.current.id, work.current.warmth, work.current.messages), ("t3", 1.0, 2))
         self.assertEqual([project.path for project in work.projects], ["d:/app"])
         self.assertEqual(len(work.active) + len(work.recent) + work.archived, 2)
+
+    def test_agents_are_shown_on_the_work_they_do(self) -> None:
+        def agent(session: str, working: bool, since: float) -> RunningAgent:
+            return RunningAgent(SessionId(session), "D:\\New", working, since, "Reading", ())
+
+        agents = FixedAgents(agent("s1", False, 5.0), agent("s9", True, 1.0))
+        new, known = SeeAgents(agents, self.pictures).execute()
+        self.assertEqual((new.session, new.project, new.asked, new.thread), ("s9", "d:/new", "", None))
+        self.assertEqual((known.project, known.asked, known.thread), ("d:/app", PAY, "t3"))
+        nothing = PictureReader(MemoryTurns(), self.corrections, self.marks, self.moves, self.revisits)
+        self.assertEqual([seen.thread for seen in SeeAgents(agents, nothing).execute()], [None, None])
 
     def test_asking_about_work_is_not_work(self) -> None:
         question = "so tell me what is it that I was working on the last time that I was here"

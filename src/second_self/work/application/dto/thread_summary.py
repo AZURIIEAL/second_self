@@ -12,5 +12,6 @@ class ThreadSummary:
     warmth: float  # 0 to 1
     messages: int
     last_at: float  # seconds since 1970
+    quiet_for: int  # messages sent about other work since
     pinned: bool
     unfinished: bool

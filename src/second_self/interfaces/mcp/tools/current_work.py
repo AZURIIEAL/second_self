@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 
 from second_self.character.application.use_cases.know_developer import KnowDeveloper
-from second_self.interfaces.mcp.arguments import optional_text
+from second_self.interfaces.arguments import optional_text
 from second_self.interfaces.mcp.models.tool import Tool
 from second_self.interfaces.mcp.models.tool_description import ToolDescription
 from second_self.interfaces.mcp.text import briefing_text

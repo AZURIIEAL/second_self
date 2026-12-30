@@ -1,6 +1,6 @@
 [project]
 name = "second-self"
-version = "0.3.0"
+version = "0.4.0"
 description = "A memory of one developer and their work, for any AI agent to plug into"
 requires-python = ">=3.11"
 dependencies = []
@@ -17,6 +17,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"second_self.interfaces.web" = ["static/*"]
 
 [tool.mypy]
 strict = true

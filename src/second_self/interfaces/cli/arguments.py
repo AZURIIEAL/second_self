@@ -25,6 +25,8 @@ class Arguments(argparse.Namespace):
     trait: str
     statement: str
     new: str
+    port: int
+    quietly: bool
 
 
 def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
@@ -41,6 +43,9 @@ def parse_arguments(argv: Sequence[str] | None = None) -> Arguments:
     correct = commands.add_parser("correct", help="say what is true of you instead")
     correct.add_argument("trait")
     correct.add_argument("statement")
+    page = commands.add_parser("ui", help="see your memory and your agents in the browser")
+    page.add_argument("--port", type=int, default=4747)
+    page.add_argument("--no-browser", dest="quietly", action="store_true", help="do not open the browser")
     commands.add_parser("mcp", help="let agents ask this memory; they start this themselves")
     commands.add_parser("threads", help="list threads").add_argument("--all", action="store_true", help="with archive")
     for name, text in _ON_ONE_THREAD.items():

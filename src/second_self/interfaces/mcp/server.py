@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from typing import BinaryIO, Final
 
 from second_self.character.application.errors import CharacterError
+from second_self.interfaces.arguments import WrongValue
 from second_self.interfaces.mcp.errors import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
@@ -13,7 +14,6 @@ from second_self.interfaces.mcp.errors import (
     PARSE_ERROR,
     UNSUPPORTED_VERSION,
     ProtocolError,
-    ToolRefused,
 )
 from second_self.interfaces.mcp.models.request import Request
 from second_self.interfaces.mcp.models.tool import Tool
@@ -105,7 +105,7 @@ class McpServer:
             raise ProtocolError(INVALID_PARAMS, f"Unknown tool: {name}" if tool is None else "Arguments must be an object")
         try:
             return _say(tool.call(given))
-        except (ToolRefused, WorkError, CharacterError) as error:
+        except (WrongValue, WorkError, CharacterError) as error:
             return {**_say(str(error)), "isError": True}
         except Exception as error:  # one bad answer must not end the conversation
             traceback.print_exc(file=sys.stderr)

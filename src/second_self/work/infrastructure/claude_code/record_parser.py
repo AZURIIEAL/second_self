@@ -84,6 +84,7 @@ def _block(raw: Raw) -> Block | None:
                 name=_text(raw.get("name")),
                 path=_text(given.get("file_path") or given.get("notebook_path")),
                 command=command if isinstance(command, str) else None,
+                about=_text(given.get("description")),
             )
         case "tool_result":
             return ToolResult(_text(raw.get("tool_use_id")), bool(raw.get("is_error")))

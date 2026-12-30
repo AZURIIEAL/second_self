@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 
-from second_self.interfaces.mcp.arguments import required_text
+from second_self.interfaces.arguments import required_text
 from second_self.interfaces.mcp.models.tool import Tool
 from second_self.interfaces.mcp.models.tool_description import ToolDescription
 from second_self.interfaces.mcp.text import recalled_text

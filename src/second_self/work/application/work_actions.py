@@ -10,6 +10,7 @@ from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
+from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
@@ -21,6 +22,7 @@ class WorkActions:
 
     sync: SyncHistory
     see_current: SeeCurrentWork
+    see_agents: SeeAgents
     list_threads: ListThreads
     read_threads: ReadThreads
     show: ShowThread

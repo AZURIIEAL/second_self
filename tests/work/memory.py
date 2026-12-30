@@ -5,7 +5,9 @@ from collections.abc import Sequence
 from second_self.work.domain.models.ids import ThreadId, TurnId
 from second_self.work.domain.models.mark import Mark
 from second_self.work.domain.models.revisit import Revisit
+from second_self.work.domain.models.running_agent import RunningAgent
 from second_self.work.domain.models.turn import Turn
+from second_self.work.domain.ports.agent_watcher import AgentWatcher
 from second_self.work.domain.ports.correction_repository import CorrectionRepository
 from second_self.work.domain.ports.history_source import HistorySource
 from second_self.work.domain.ports.mark_repository import MarkRepository
@@ -70,6 +72,14 @@ class MemoryMoves(ProjectMoveRepository):
 
     def all(self) -> dict[str, str]:
         return dict(self._moves)
+
+
+class FixedAgents(AgentWatcher):
+    def __init__(self, *agents: RunningAgent) -> None:
+        self._agents = agents
+
+    def running(self) -> list[RunningAgent]:
+        return list(self._agents)
 
 
 class MemoryRevisits(RevisitRepository):

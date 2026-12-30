@@ -66,6 +66,10 @@ class WorkPicture:
     def heat_of(self, thread: Thread) -> float:
         return heat(thread, self._now, self._rhythm)
 
+    def quiet_for(self, thread: Thread) -> int:
+        """How many messages were about something else since this was last touched."""
+        return self._now - thread.last_tick
+
     def project_heat_of(self, project: Project) -> float:
         return heat(project, self._now, self._project_rhythm)
 

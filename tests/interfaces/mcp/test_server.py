@@ -4,7 +4,7 @@ import unittest
 from collections.abc import Mapping
 from contextlib import redirect_stderr
 
-from second_self.interfaces.mcp.arguments import required_text
+from second_self.interfaces.arguments import required_text
 from second_self.interfaces.mcp.models.tool import Tool
 from second_self.interfaces.mcp.models.tool_description import ToolDescription
 from second_self.interfaces.mcp.server import McpServer

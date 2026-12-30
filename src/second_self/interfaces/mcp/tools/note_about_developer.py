@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 
 from second_self.character.application.use_cases.note_trait import NoteTrait
-from second_self.interfaces.mcp.arguments import optional_text, required_text
+from second_self.interfaces.arguments import optional_text, required_text
 from second_self.interfaces.mcp.models.tool import Tool
 from second_self.interfaces.mcp.models.tool_description import ToolDescription
 from second_self.interfaces.portrait_text import trait_line

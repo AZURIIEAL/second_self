@@ -5,8 +5,9 @@ import os
 import sqlite3
 import sys
 import time
+import webbrowser
 from collections.abc import Iterator, Sequence
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from pathlib import Path
 
 from second_self.character.application.character_actions import CharacterActions
@@ -24,6 +25,8 @@ from second_self.interfaces.mcp.tools.current_work import CurrentWorkTool
 from second_self.interfaces.mcp.tools.note_about_developer import NoteAboutDeveloperTool
 from second_self.interfaces.mcp.tools.recall_work import RecallWorkTool
 from second_self.interfaces.mcp.tools.search_memory import SearchMemoryTool
+from second_self.interfaces.web.api import Api
+from second_self.interfaces.web.server import WebServer
 from second_self.memory.application.memory_actions import MemoryActions
 from second_self.memory.application.use_cases.brief_agent import BriefAgent
 from second_self.memory.application.use_cases.recall_work import RecallWork
@@ -39,11 +42,13 @@ from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
 from second_self.work.application.use_cases.rename_thread import RenameThread
 from second_self.work.application.use_cases.revisit_thread import RevisitThread
+from second_self.work.application.use_cases.see_agents import SeeAgents
 from second_self.work.application.use_cases.see_current_work import SeeCurrentWork
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.application.work_actions import WorkActions
 from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
+from second_self.work.infrastructure.claude_code.running_agents import ClaudeCodeAgents
 from second_self.work.infrastructure.sqlite.bookmarks import SqliteBookmarks
 from second_self.work.infrastructure.sqlite.correction_repository import SqliteCorrectionRepository
 from second_self.work.infrastructure.sqlite.database import connect
@@ -79,6 +84,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
     return WorkActions(
         sync=SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns),
         see_current=SeeCurrentWork(pictures),
+        see_agents=SeeAgents(ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history), pictures),
         list_threads=ListThreads(pictures),
         read_threads=ReadThreads(pictures),
         show=ShowThread(pictures),
@@ -124,14 +130,30 @@ def agent_server(memory: MemoryActions, character: CharacterActions) -> McpServe
     )
 
 
+def show_page(api: Api, port: int, quietly: bool) -> None:
+    """Serve the page until it is stopped."""
+    try:
+        server = WebServer(api, port)
+    except OSError:
+        raise SystemExit(f"Port {port} is taken. Is it open already, at http://127.0.0.1:{port}? If not, use --port.") from None
+    with server:
+        print(f"Your memory is at {server.url}  (Ctrl+C to stop)", flush=True)
+        if not quietly:
+            webbrowser.open(server.url)
+        with suppress(KeyboardInterrupt):
+            server.serve_forever()
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     typed = parse_arguments(argv)
-    with closing(connect(database_file())) as database:
+    with closing(connect(database_file(), any_thread=typed.command == "ui")) as database:
         work = following(database, typed.source)
         memory, character = remembering(work), knowing(database, work)
         if typed.command == "mcp":
             agent_server(memory, character).serve(sys.stdin.buffer, sys.stdout.buffer)
+        elif typed.command == "ui":
+            show_page(Api(work, memory, character), typed.port, typed.quietly)
         else:
             run(typed, work, memory, character)

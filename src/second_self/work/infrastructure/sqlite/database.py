@@ -42,9 +42,10 @@ _STEPS = (
 )
 
 
-def connect(path: Path) -> sqlite3.Connection:
+def connect(path: Path, any_thread: bool = False) -> sqlite3.Connection:
+    """With `any_thread`, the caller sees to it that only one thread uses it at a time."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=30)  # several agents may be connected at once
+    connection = sqlite3.connect(path, timeout=30, check_same_thread=not any_thread)  # several agents may be connected at once
     try:
         if _steps_done(connection) < len(_STEPS):
             _upgrade(connection)

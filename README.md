@@ -2,7 +2,7 @@
 
 A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
 
-**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** agents can note how you like to work, with your own words as proof, but nothing has been learned yet and it is not proven to predict your choices.
+**Now: stage 2, remember.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** agents are told how you like to work, with your own words as proof, but knowing it is not yet proven to help them.
 
 ## Set it up
 
@@ -34,7 +34,21 @@ Keep the name `second-self`: that is how Mnemosyne recognises questions about wo
 
 New history is read before each answer, so there is nothing to keep running.
 
-## Use it yourself
+## See it
+
+```bash
+second-self ui
+```
+
+This opens a page in your browser, and runs until you stop it with Ctrl+C.
+
+- **Now** shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. Below it is a map of your memory. The middle is what you are on now, and work drifts outwards while you do other things. A blue ring marks where an agent is.
+- **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
+- **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
+
+The page is only for this computer: it answers nobody else, loads nothing from the internet, and other websites cannot read or change it. Agents are found through the small file Claude Code keeps for each open session. That file is not an official interface, so an update of Claude Code can break this part.
+
+## Use it from the command line
 
 ```bash
 second-self sync            # read new history
@@ -79,7 +93,7 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 | `work/` | Follows the work: which thread a message belongs to, how warm it is, when you drift or juggle. Also reads the history, removes passwords and keys, and keeps the local database |
 | `memory/` | Remembers: decides what an agent is told, and searches the past |
 | `character/` | Knows you: what you prefer, and the proof for it |
-| `interfaces/` | The ways in: `cli/` for you, `mcp/` for agents |
+| `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents |
 | `bootstrap.py` | Connects all of it |
 
 **Threads.** Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing.

@@ -8,6 +8,7 @@ These are the rules for all code in this repository. If a rule gets in the way, 
 
 - Python 3.11 or newer.
 - The product has no runtime dependencies. Ask before adding one.
+- The page in `interfaces/web/static` is plain JavaScript, HTML and CSS, served as it is. There is no build step and nothing is loaded from the internet. Types are written in comments and checked strictly by TypeScript.
 
 ## Structure
 
@@ -28,7 +29,8 @@ src/second_self/
 ├── character/               stage 3: know the developer (same layers)
 ├── interfaces/              ways in: parsing and printing only
 │   ├── cli/                 for the developer
-│   └── mcp/                 for agents
+│   ├── mcp/                 for agents
+│   └── web/                 for the developer, in the browser
 └── bootstrap.py             the one place that connects everything
 tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
@@ -79,6 +81,7 @@ Stage 4 adds `direction/` beside these. Create it when that stage begins, not be
 - Everything stays on this machine, and the product sends nothing anywhere. A connected agent only gets what it asks for.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
+- The page answers only this machine and only itself (`web/guard.py`). It shows text as text, never as HTML.
 - `data/` is never committed. Tests use invented text, never real history.
 
 ## Checks
@@ -88,6 +91,13 @@ Run both before every commit, from the virtual environment (`.venv`, set up as i
 ```bash
 python -m mypy
 python -m unittest
+```
+
+After a change to the page, also run these two (they need Node.js), and look at it in light, dark and phone size:
+
+```bash
+npx -y -p typescript@5.9 tsc -p src/second_self/interfaces/web/static/jsconfig.json
+node --test tests/interfaces/web/
 ```
 
 After a change to tracking or heat, also run `python -m evaluation.measure`, and after a change to search `python -m evaluation.recall`. After a change to what is learned about the developer, run `python -m evaluation.choices`, which sends past messages to Claude. If a score moves, say so.

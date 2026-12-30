@@ -1,0 +1,81 @@
+/** What the server sends. Each has the same name and fields as the DTO in Python. */
+
+export interface ThreadSummary {
+  id: string;
+  name: string;
+  project: string;
+  layer: "active" | "recent" | "archive";
+  warmth: number;
+  messages: number;
+  last_at: number;
+  quiet_for: number;
+  pinned: boolean;
+  unfinished: boolean;
+}
+
+export interface Decision {
+  question: string;
+  picked: string;
+  turned_down: string[];
+}
+
+export interface Exchange {
+  id: string;
+  at: number;
+  asked: string;
+  outcome: string;
+  changed: string[];
+  decisions: Decision[];
+  is_work: boolean;
+}
+
+export interface ThreadDetail {
+  thread: ThreadSummary;
+  exchanges: Exchange[];
+}
+
+export interface AgentAtWork {
+  session: string;
+  project: string;
+  working: boolean;
+  since: number;
+  doing: string;
+  helpers: string[];
+  asked: string;
+  thread: string | null;
+  thread_name: string;
+}
+
+export interface FoundWork {
+  work: { id: string; name: string; project: string; layer: ThreadSummary["layer"]; last_at: number; messages: number };
+  excerpts: { id: string; at: number; asked: string; outcome: string; decided: string[] }[];
+  covers: number;
+}
+
+export interface KnownTrait {
+  id: string;
+  statement: string;
+  standing: "earned" | "noticed";
+  confirmed: boolean;
+  occasions: number;
+  evidence: { at: number; quote: string }[];
+}
+
+export interface Work {
+  current: string | null;
+  threads: ThreadSummary[];
+}
+
+/** Everything the page knows at this moment. */
+export interface State {
+  work: Work;
+  agents: AgentAtWork[];
+}
+
+/** One page of the app. `update` runs whenever something changed. */
+export interface View {
+  element: HTMLElement;
+  update(state: State): void;
+  /** Show another part of the same page, and keep what was typed. */
+  go?(id: string | null, project: string): void;
+}

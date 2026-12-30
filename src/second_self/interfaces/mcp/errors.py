@@ -18,7 +18,3 @@ class ProtocolError(Exception):
         super().__init__(message)
         self.code = code
         self.data = data
-
-
-class ToolRefused(Exception):
-    """The question cannot be answered. The agent itself can read why, and try again."""

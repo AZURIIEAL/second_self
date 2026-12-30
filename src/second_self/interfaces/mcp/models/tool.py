@@ -11,5 +11,5 @@ class Tool(Protocol):
     def description(self) -> ToolDescription: ...
 
     def call(self, given: Mapping[str, object]) -> str:
-        """The answer as text. Raises ToolRefused when it cannot be given."""
+        """The answer as text. Raises WrongValue when it cannot be given."""
         ...

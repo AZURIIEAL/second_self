@@ -1,14 +1,16 @@
-"""Read what an agent passed to a tool."""
+"""Read named values that came from outside."""
 
 from collections.abc import Mapping
 
-from second_self.interfaces.mcp.errors import ToolRefused
+
+class WrongValue(Exception):
+    """What was passed cannot be used. The message says why."""
 
 
 def required_text(given: Mapping[str, object], name: str) -> str:
     value = optional_text(given, name)
     if value is None:
-        raise ToolRefused(f"'{name}' is needed, as text.")
+        raise WrongValue(f"'{name}' is needed, as text.")
     return value
 
 
@@ -17,5 +19,5 @@ def optional_text(given: Mapping[str, object], name: str) -> str | None:
     if value is None or value == "":
         return None
     if not isinstance(value, str):
-        raise ToolRefused(f"'{name}' has to be text.")
+        raise WrongValue(f"'{name}' has to be text.")
     return value.strip() or None

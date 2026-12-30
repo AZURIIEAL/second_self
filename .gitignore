@@ -6,3 +6,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .mypy_cache/
+
+# Impeccable, a design skill that each developer installs for themselves.
+.claude/agents/impeccable-*
+.claude/skills/impeccable/
