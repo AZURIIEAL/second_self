@@ -69,8 +69,8 @@ class OpenWork:
         view = self._read()
         works = tuple(_work(detail, view) for detail in view.part.details)
         ties, files = _tied(view.part.tied, view.place)
-        written = [[len(exchange.outcome) for exchange in detail.exchanges] for detail in view.part.details]  # an answer can grow
-        mark = sha256(repr((works, ties, files, written)).encode()).hexdigest()[:16]
+        said = [detail.exchanges for detail in view.part.details] if chats else []  # an answer is written bit by bit
+        mark = sha256(repr((works, ties, files, said)).encode()).hexdigest()[:16]
         return SightSeen(chats, self._running(view, chats), None if mark == known else MapSeen(mark, works, ties, files))
 
     def chat(self, work: str) -> ChatSeen:

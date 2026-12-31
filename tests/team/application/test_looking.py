@@ -141,13 +141,23 @@ class LookingTest(unittest.TestCase):
     def test_the_map_is_only_sent_when_it_changed(self) -> None:
         mark = self.map().mark
         self.assertIsNone(self.look(mark).map)
-        self.abe.remember([turn(6, "write down what we do about invoices", ["c:/temp/invoices.txt"], session="s5", reply="Done, all of it")])
-        grown = self.look(mark).map  # an answer that was still being written
-        assert grown
         self.abe.remember([login(9)])
-        again = self.look(grown.mark).map
+        again = self.look(mark).map
         assert again
-        self.assertEqual(len({mark, grown.mark, again.mark}), 3)
+        self.assertNotEqual(again.mark, mark)
+
+    def test_an_answer_that_is_still_being_written_is_followed(self) -> None:
+        def answers(reply: str) -> None:
+            self.abe.remember([turn(6, "write down what we do about invoices", ["c:/temp/invoices.txt"], session="s5", reply=reply)])
+
+        self.abe.share_chats()
+        mark = self.map().mark
+        answers("Made")  # as long as "Done", so only the words tell that it is another one
+        self.assertIsNotNone(self.look(mark).map)
+        self.abe.share_chats(False)
+        mark = self.map().mark
+        answers("Done, all of it")
+        self.assertIsNone(self.look(mark).map, "who may not read chats is not told that one goes on")
 
     def test_who_looks_is_seen_and_written_down(self) -> None:
         self.abe.share_chats()
