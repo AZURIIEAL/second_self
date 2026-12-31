@@ -7,8 +7,8 @@ import { svg } from "./dom.js";
 
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
 /** @typedef {import("./ties.js").Ties} Ties */
-/** @typedef {import("./islands.js").Place} Place */
-/** @typedef {import("./islands.js").Box} Box */
+/** @typedef {import("./circles.js").Place} Place */
+/** @typedef {import("./circles.js").Box} Box */
 /** @typedef {import("./around.js").Spot} Spot */
 /** @typedef {import("./around.js").Line} Line */
 /** @typedef {import("./labels.js").Side} Side */
@@ -23,8 +23,7 @@ import { svg } from "./dom.js";
  * @property {Box | null} tip where the tip is, so that no name is under it
  * @property {Box} lens where the buttons are
  * @property {Set<string>} locked projects nobody else may ask about
- * @property {string} over the project whose island the pointer is on
- * @property {import("./grounds.js").Hues} hues the colour of each island
+ * @property {string} over the project the pointer is on
  * @property {import("./whose.js").Whose} whose
  * @property {boolean} moving names wait until everything has arrived
  */
@@ -110,10 +109,10 @@ function filesOn({ whose }, lines, places, taken) {
 }
 
 /** @param {Scene} scene @param {Map<string, Place>} places @param {(id: string) => boolean} faded @param {string} [picked] */
-export function dots({ threads, pointed, hues }, places, faded, picked) {
+export function dots({ threads, pointed }, places, faded, picked) {
   return [...places].flatMap(([id, place]) => {
     const thread = threads.get(id);
-    return thread ? [dotMark(thread, place, { faded: faded(id), picked: id === picked, pointed: id === pointed, hue: hues.get(thread.project) })] : [];
+    return thread ? [dotMark(thread, place, { faded: faded(id), picked: id === picked, pointed: id === pointed })] : [];
   });
 }
 

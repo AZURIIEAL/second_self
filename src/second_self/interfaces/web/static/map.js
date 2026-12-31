@@ -1,13 +1,10 @@
 /** The map of everything you worked on. You can come closer, point at work, stand in front of it, and walk on from there. */
 
 import { counted, day, el, icon, projectName, svg } from "./dom.js";
-import { keepAnchors, readAnchors } from "./anchors.js";
 import { aroundFile, aroundWork } from "./around.js";
-import { backbone } from "./backbone.js";
 import { WHOLE, between, closer, moved, onto, resized, seen } from "./camera.js";
+import { layOut } from "./circles.js";
 import { gestures } from "./gestures.js";
-import { giveHues, keepHues, readHues } from "./grounds.js";
-import { layOut } from "./islands.js";
 import { lens } from "./lens.js";
 import { lockWords, setLock } from "./locks.js";
 import { allWork } from "./overview.js";
@@ -18,7 +15,7 @@ import { MINE } from "./whose.js";
 
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
-/** @typedef {import("./islands.js").Place} Place */
+/** @typedef {import("./circles.js").Place} Place */
 /** @typedef {import("./camera.js").Camera} Camera */
 /** @typedef {{ id: string | null, file: string }} Standing in front of a piece of work, a file, or neither */
 
@@ -27,7 +24,7 @@ const UNDER = 60; // the tip may hang over the edge this far, as there is only t
 const WALK = 380; // milliseconds
 const NUDGE = 150; // for one step of the wheel
 const RESTS = 130; // after which a drag has come to rest, and names find their new places
-const FURTHER = 1.8; // how much closer you come when you press an island you are at already
+const FURTHER = 1.8; // how much closer you come when you press a project you are at already
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const LEGEND = /** @type {const} */ ([["active", "Active"], ["recent", "Recent"], ["archive", "Archive"], ["here", "An agent at work"], ["here idle", "An agent, your turn"]]);
 
@@ -38,7 +35,7 @@ export class MemoryMap {
     this.readTeam = readTeam;
     /** @type {Set<string>} */
     this.locked = new Set();
-    this.over = ""; // the project whose island the pointer is on
+    this.over = ""; // the project the pointer is on
     this.lock = ""; // the project whose lock the pointer is on
     /** @type {Map<string, ThreadSummary>} */
     this.threads = new Map();
@@ -52,18 +49,14 @@ export class MemoryMap {
     /** @type {string | null} */
     this.pointed = null;
     this.project = "";
-    /** @type {import("./islands.js").Box | null} */
+    /** @type {import("./circles.js").Box | null} */
     this.tipBox = null;
     /** Where everything is at this moment. @type {Map<string, Place>} */
     this.places = new Map();
     this.walking = 0;
     this.moving = false;
-    /** @type {{ key: string, made: ReturnType<typeof layOut> } | null} */
-    this.islands = null;
-    /** The colour of each island. @type {import("./grounds.js").Hues} */
-    this.hues = new Map();
-    /** The lines that are there from afar as well. @type {Set<import("./types").WorkTie>} */
-    this.backbone = new Set();
+    /** @type {{ key: string, made: import("./circles.js").Layout } | null} */
+    this.layout = null;
     /** From where you see it, and from where you will when you have arrived. @type {Camera} */
     this.camera = WHOLE;
     /** @type {Camera} */
@@ -140,18 +133,12 @@ export class MemoryMap {
     return users ? aroundFile(users, this.threads, width, height) : null;
   }
 
-  /** Working out the islands takes a moment, so that is only done when there is something new on them. */
+  /** Finding room for all of it takes a moment, so that is only done when something changed. */
   layOut() {
     const { width, height } = this.size;
-    const key = [width, height, ...[...this.threads.keys()].sort(), ...this.ties.all.map(({ one, other }) => one + other)].join();
-    if (this.islands?.key !== key) {
-      this.islands = { key, made: layOut([...this.threads.values()], this.ties.all, width, height, readAnchors(width, height, this.whose)) };
-      const { islands, places, anchors } = this.islands.made;
-      this.hues = giveHues(islands, places, readHues(this.whose));
-      this.backbone = backbone(this.ties.all, this.threads);
-      if (this.threads.size) keepAnchors(width, height, anchors, this.whose), keepHues(this.hues, this.whose);
-    }
-    return this.islands.made;
+    const key = [width, height, ...[...this.threads.values()].map(({ id, quiet_for, messages }) => `${id} ${quiet_for} ${messages}`)].join();
+    if (this.layout?.key !== key) this.layout = { key, made: layOut([...this.threads.values()], width, height) };
+    return this.layout.made;
   }
 
   get isClose() {
@@ -173,10 +160,10 @@ export class MemoryMap {
     this.look(WHOLE);
   }
 
-  /** Go to an island, or closer to where you point if you are there already. @param {string} project @param {import("./camera.js").Point} at */
+  /** Go to a project, or closer to where you point if you are there already. @param {string} project @param {import("./camera.js").Point} at */
   enter(project, at) {
-    const { islands, places } = this.layOut();
-    const to = onto(islands.filter((island) => island.project === project).flatMap(({ ids }) => ids.flatMap((id) => places.get(id) ?? [])), this.size, this.inSight);
+    const { slices, places } = this.layOut();
+    const to = onto(slices.filter((slice) => slice.project === project).flatMap(({ ids }) => ids.flatMap((id) => places.get(id) ?? [])), this.size, this.inSight);
     const there = Math.abs(to.close - this.aim.close) < 0.01 && Math.hypot(to.x - this.aim.x, to.y - this.aim.y) < 2;
     this.look(there ? closer(this.aim, FURTHER, at, this.size) : to);
   }
@@ -241,13 +228,13 @@ export class MemoryMap {
     const { width, height } = this.size;
     if (!width) return;
     const { id, file } = this.standing;
-    const scene = { threads: this.threads, ties: this.ties, agents: this.agents, width, height, pointed: this.pointed, tip: this.tipBox, moving: this.moving, locked: this.locked, over: this.over, hues: this.hues, whose: this.whose, lens: this.lens.box(this.stage) };
+    const scene = { threads: this.threads, ties: this.ties, agents: this.agents, width, height, pointed: this.pointed, tip: this.tipBox, moving: this.moving, locked: this.locked, over: this.over, whose: this.whose, lens: this.lens.box(this.stage) };
     const around = this.surroundings;
     this.picture.setAttribute("viewBox", `0 0 ${width} ${height}`);
     // While it walks, each dot knows how far it is, and the surroundings know what it is.
     const spots = new Map([...(around?.places ?? [])].map(([one, spot]) => [one, { ...spot, ...this.places.get(one) }]));
     if (!around) {
-      const { marks, names } = allWork(scene, this.places, { islands: this.layOut().islands, camera: this.camera, backbone: this.backbone, found: this.found, project: this.project, names: this.names });
+      const { marks, names } = allWork(scene, this.places, { layout: this.layOut(), camera: this.camera, found: this.found, project: this.project, names: this.names });
       this.names = names;
       this.picture.replaceChildren(...marks);
       return;
@@ -261,7 +248,7 @@ export class MemoryMap {
     if (this.stage.classList.contains("held")) return;
     const nearest = this.onLink(event) || under(event, "data-project") ? null : this.nearest(event);
     const project = under(event, "data-project");
-    const over = under(event, "data-island") || (this.threads.get(nearest ?? "")?.project ?? "");
+    const over = under(event, "data-slice") || (this.threads.get(nearest ?? "")?.project ?? "");
     if (project !== this.project || over !== this.over) ([this.project, this.over] = [project, over]), this.draw();
     const lock = under(event, "data-lock");
     this.picture.classList.toggle("can-enter", over !== "" && nearest === null && !this.onLink(event));
@@ -304,7 +291,7 @@ export class MemoryMap {
       if (id !== this.standing.id) location.hash = `${this.whose.map}/${id}`;
       return;
     }
-    const [project, box] = [under(event, "data-island"), this.stage.getBoundingClientRect()];
+    const [project, box] = [under(event, "data-slice"), this.stage.getBoundingClientRect()];
     if (project) this.enter(project, { x: event.clientX - box.x, y: event.clientY - box.y });
   }
 
@@ -361,7 +348,7 @@ export class MemoryMap {
 
 /**
  * What the pointer is on. The map may have been drawn again since the button went down, so what counts is what is
- * there now. @param {PointerEvent} event @param {"data-project" | "data-island" | "data-lock"} name
+ * there now. @param {PointerEvent} event @param {"data-project" | "data-slice" | "data-lock"} name
  */
 function under(event, name) {
   return document.elementFromPoint(event.clientX, event.clientY)?.closest(`[${name}]`)?.getAttribute(name) ?? "";

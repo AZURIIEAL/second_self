@@ -5,7 +5,7 @@
  * those. Nothing here draws anything.
  */
 
-import { sizeOf } from "./islands.js";
+import { sizeOf } from "./circles.js";
 
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
 /** @typedef {import("./types").WorkTie} WorkTie */

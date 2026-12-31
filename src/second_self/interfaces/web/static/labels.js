@@ -2,7 +2,7 @@
 
 import { svg } from "./dom.js";
 
-/** @typedef {import("./islands.js").Box} Box */
+/** @typedef {import("./circles.js").Box} Box */
 /** @typedef {"right" | "left" | "below" | "above" | "above left" | "above right" | "below left" | "below right"} Side */
 /** @typedef {{ size: number, weight: number, most: number, sides: Side[], always?: boolean, shorter?: boolean, name?: string }} Style `most`: the greatest width; `always`: even if it covers something; `shorter`: rather cut than left out */
 /** @typedef {{ of: string, said: string, x: number, y: number, box: Box, style: Style }} Label `of`: whose name it is; `x` and `y`: from the middle of its dot */

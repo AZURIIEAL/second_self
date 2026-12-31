@@ -4,6 +4,21 @@ A memory of one developer and their work, for any AI agent to plug into.
 
 The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. It reads your Claude Code history, sorts it into pieces of work, and knows how close each one is to your mind. A new agent that connects is told what you are on and how you like to work, and finds the rest by asking, with the reasons behind it. The memory stays on your computer.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/now-dark.png"><img src="docs/screenshots/now-light.png" alt="The page Now. At the top three agents: two are working, in a weather app and a shop, and one in a blog waits for an answer. Below is the map of the memory: the work of this moment is in the middle, circles count the messages since, and each of seven projects has its own direction. Work that is close to mind is orange, and older work fades to grey. Beside it is what was left open: changes nobody committed, a failing test, and a question without an answer."></picture>
+
+<table>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/work-dark.png"><img src="docs/screenshots/work-light.png" alt="The map close up. The work on gift cards is in the middle, joined to refunds, discount codes and shipping by the files they share. Beside it is what came of it."></picture><br>One piece of work, and what shares its files</td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png"><img src="docs/screenshots/chat-light.png" alt="A chat about gift cards. It shows the files Claude changed, the tests it ran, and its answer with a table."></picture><br>A chat with Claude, with every step it took</td>
+</tr>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memories-dark.png"><img src="docs/screenshots/memories-light.png" alt="A search for magic link in Memories finds a login from weeks ago, with the reason why it uses a code."></picture><br>An old decision, found again with its reason</td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/you-dark.png"><img src="docs/screenshots/you-light.png" alt="The page About you. Each habit stands beside the words of the developer that show it, with buttons to agree, reword or refuse."></picture><br>What agents are told about you, and the proof</td>
+</tr>
+</table>
+
+This is the real program. The developer in it, and all their work, are invented.
+
 ![Two weeks of work in a shop and a blog. On the left is what was said, on the right how close each piece of work is. Work fades as other work comes. Then a new agent is told what is going on, looks up an old decision, and that work is close again.](docs/diagrams/hero.svg)
 
 ## What it changes
@@ -89,8 +104,8 @@ second-self ui
 This opens a page in your browser, and runs until you stop it with Ctrl+C. Run it again to open the page once more.
 
 - **Now** opens first. It shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. Below that is the map of your memory.
-  - Every project is an island in its own pale colour, and every dot a piece of work. The darker a dot, the closer it is to what you are on now. A lime ring marks an agent at work, and a black ring one that waits for you.
-  - A line joins work that read or changed the same files, and rare files count for more. Click an island to go closer, or use the wheel, two fingers or the buttons in the corner. Close up there is room for the names of the work. Click a dot to stand in front of it: what belongs to it moves around it, and you can walk on from there. Click a file to see all work that used it.
+  - The middle is what you are on now, and every dot is a piece of work. The circles count the messages since then, so work drifts outwards while you do other things. Each project has its own direction. It is a heat map too: the more orange a dot, the likelier you come back to it, and it cools down to grey. An orange ring marks an agent at work, and a black ring one that waits for you.
+  - Click a project to go closer, or use the wheel, two fingers or the buttons in the corner. Close up there is room for the names of the work. Point at a dot and lines show which work read or changed the same files. Click it to stand in front of it: what belongs to it moves around it, and you can walk on from there. Rare files count for more. Click a file to see all work that used it.
   - Beside the map is what needs you. **Left open** lists questions you never answered, changes nobody committed and tests that fail. For work you clicked, it shows what came of it, and lets you go on with it in a chat.
 - **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
@@ -187,7 +202,7 @@ The code is split by what it knows about. Each part has the same layers, and the
 | `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents, `network/` for the others in your group |
 | `bootstrap.py` | Connects all of it |
 
-`docs/` draws the pictures on this page. The work in them is invented, and what becomes of it is worked out by the real code.
+`docs/` draws the diagrams on this page. The work in them is invented, and what becomes of it is worked out by the real code. The screenshots are in `docs/screenshots/`.
 
 ## Privacy
 

@@ -4,7 +4,7 @@
  * Going closer moves the dots apart much faster than it makes them bigger. That makes room for names.
  */
 
-/** @typedef {import("./islands.js").Place} Place */
+/** @typedef {import("./circles.js").Place} Place */
 /** @typedef {{ close: number, x: number, y: number }} Camera `close`: 1 shows all of it; `x` and `y`: where its corner is on the page */
 /** @typedef {{ width: number, height: number }} Size */
 /** @typedef {{ x: number, y: number }} Point */
@@ -13,9 +13,9 @@
 export const WHOLE = { close: 1, x: 0, y: 0 };
 export const CLOSEST = 8;
 const GROWS = 0.34; // how much of going closer makes a dot bigger
-const BEYOND = 0.35; // how far you can look past the edge, as a share of the page, so that an island there can be in the middle
-const AROUND = { x: 130, y: 84 }; // what stays free around an island you go to, for the names on its edge
-const ONTO = { least: 1.7, most: 4.2 }; // how close you get to an island: a small one does not fill the page
+const BEYOND = 0.35; // how far you can look past the edge, as a share of the page, so that a project there can be in the middle
+const AROUND = { x: 130, y: 84 }; // what stays free around a project you go to, for the names on its edge
+const ONTO = { least: 1.7, most: 4.2 }; // how close you get to a project: a small one does not fill the page
 
 /** How much bigger things on the map look from here. @param {Camera} camera */
 export const grown = ({ close }) => close ** GROWS;
@@ -33,7 +33,7 @@ export function closer(camera, times, at, size) {
 /** @param {Camera} camera @param {number} x @param {number} y @param {Size} size @returns {Camera} */
 export const moved = (camera, x, y, size) => kept({ ...camera, x: camera.x + x, y: camera.y + y }, size);
 
-/** Go to an island, so that it fills what you see of the map. @param {Place[]} places what is on it @param {Size} size @param {{ top: number, bottom: number }} inSight the map can be higher than the window @returns {Camera} */
+/** Go to a project, so that it fills what you see of the map. @param {Place[]} places what is on it @param {Size} size @param {{ top: number, bottom: number }} inSight the map can be higher than the window @returns {Camera} */
 export function onto(places, { width, height }, inSight) {
   const [xs, ys] = [places.map(({ x }) => x), places.map(({ y }) => y)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];

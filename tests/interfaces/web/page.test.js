@@ -6,140 +6,95 @@ import { test } from "node:test";
 globalThis.document = { createElement: () => ({ getContext: () => null }) };
 globalThis.location = { hash: "" };
 const from = (name) => import(`../../../src/second_self/interfaces/web/static/${name}.js`);
-const [{ layOut, shore }, { aroundFile, aroundWork }, { Ties }, { cover, shortened, widthOf }, { keepAnchors, readAnchors }, { giveHues, keepHues, readHues }, { islandNameBox }, { MINE, theirs }, { Looking }, { WHOLE, closer, moved: panned, onto, seen }, { coast, isOnLand }, { backbone }] = await Promise.all(["islands", "around", "ties", "labels", "anchors", "grounds", "marks", "whose", "sight", "camera", "coast", "backbone"].map(from));
+const [{ isIn, layOut }, { aroundFile, aroundWork }, { Ties }, { cover, shortened, widthOf }, { tabBox }, { tabsOf }, { Looking }, { WHOLE, closer, moved: panned, onto, seen }, { colourOf, heatOf }] = await Promise.all(["circles", "around", "ties", "labels", "marks", "tabs", "sight", "camera", "heat"].map(from));
 
 const [WIDE, HIGH] = [1280, 660];
 const SIZES = [45, 25, 16, 12, 12, 11, 7, 4, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1];
 const work = (id, project, quiet_for = 0, messages = 1) => ({ id, project, quiet_for, messages, layer: "archive", name: id, warmth: 0, last_at: 0, pinned: false, unfinished: false });
 const many = SIZES.flatMap((size, p) => Array.from({ length: size }, (_, n) => work(`p${p}w${n}`, `d:/projects/project-${p}`, n, 1 + ((n * 7) % 20))));
 const tie = (one, other, strength = 1, files = ["src/a.py"]) => ({ one, other, strength, files });
-const ties = SIZES.flatMap((size, p) => Array.from({ length: size - 1 }, (_, n) => tie(`p${p}w${n + 1}`, `p${p}w${Math.floor(n / 3)}`)));
 const byId = (threads) => new Map(threads.map((thread) => [thread.id, thread]));
 const inside = ({ x, y, r }, width, height) => x - r >= 0 && x + r <= width && y - r >= 0 && y + r <= height;
 
-test("every piece of work has its place on the map, and none covers another", () => {
-  const { places } = layOut(many, ties, WIDE, HIGH);
+const SIZES_OF_PAGE = [[WIDE, HIGH], [900, 600], [390, 500]];
+const out = (layout, { x, y }) => Math.hypot(x - layout.middle.x, y - layout.middle.y);
+
+for (const [width, height] of SIZES_OF_PAGE) test(`all work is on a page of ${width} by ${height}, and none hides another`, () => {
+  const { places } = layOut(many, width, height);
   assert.equal(places.size, many.length);
   const dots = [...places.values()];
-  assert.ok(dots.every((dot) => inside(dot, WIDE, HIGH)));
-  const covering = dots.flatMap((a, n) => dots.slice(n + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r));
-  assert.equal(covering.length, 0);
+  assert.ok(dots.every((dot) => inside(dot, width, height)));
+  const hidden = dots.flatMap((a, n) => dots.slice(n + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < Math.max(a.r, b.r)));
+  assert.equal(hidden.length, 0);
 });
 
-test("each project is one island, and work of another project is never on it", () => {
-  const { places, islands } = layOut(many, ties, WIDE, HIGH);
-  assert.equal(islands.length, SIZES.length);
-  const boxes = islands.map(({ ids }) => {
-    const on = ids.map((id) => places.get(id));
-    const [left, top] = [Math.min(...on.map(({ x, r }) => x - r)), Math.min(...on.map(({ y, r }) => y - r))];
-    return { x: left, y: top, w: Math.max(...on.map(({ x, r }) => x + r)) - left, h: Math.max(...on.map(({ y, r }) => y + r)) - top };
-  });
-  boxes.forEach((box, n) => assert.ok(boxes.slice(n + 1).every((other) => !cover(box, other))));
+test("the middle is now, and work is further out the more messages went to other work since", () => {
+  const layout = layOut([work("now", "d:/p", 0), work("near", "d:/p", 5), work("far", "d:/q", 60), work("old", "d:/p", 900)], WIDE, HIGH);
+  const away = ["now", "near", "far", "old"].map((id) => out(layout, layout.places.get(id)));
+  assert.equal(away[0], 0);
+  assert.deepEqual([...away].sort((a, b) => a - b), away);
+  assert.ok(Math.abs(away[3] - layout.edge) < 1);
+  assert.deepEqual(layout.circles.map(({ messages }) => messages), [10, 50, 200]);
+  assert.ok(layout.circles[0].r > away[1] && layout.circles[0].r < away[2]);
 });
 
-test("work that used the same files is closer together than other work", () => {
-  const { places } = layOut(many, ties, WIDE, HIGH);
-  const away = (one, other) => Math.hypot(places.get(one).x - places.get(other).x, places.get(one).y - places.get(other).y);
-  const mean = (all) => all.reduce((sum, value) => sum + value, 0) / all.length;
-  const tied = ties.filter(({ one }) => one.startsWith("p0w"));
-  const others = tied.map((_, n) => away(`p0w${n}`, `p0w${(n + 22) % 45}`));
-  assert.ok(mean(tied.map(({ one, other }) => away(one, other))) < 0.7 * mean(others));
+test("making room moves no work to another circle", () => {
+  const layout = layOut(many, WIDE, HIGH);
+  const ten = layout.circles.find(({ messages }) => messages === 10).r;
+  for (const { id, quiet_for } of many.filter((one) => one.quiet_for === 10)) assert.ok(Math.abs(out(layout, layout.places.get(id)) - ten) <= 10.01, `${id} ${quiet_for}`);
+});
+
+test("each project has its own direction, and its work never leaves it", () => {
+  const { places, slices, middle } = layOut(many, WIDE, HIGH);
+  assert.equal(slices.length, SIZES.length);
+  for (const slice of slices) for (const id of slice.ids) {
+    const { x, y } = places.get(id);
+    if (x !== middle.x || y !== middle.y) assert.ok(isIn(slice, Math.atan2(y - middle.y, x - middle.x)), id);
+  }
+  assert.ok(slices.reduce((sum, { span }) => sum + span, 0) < 2 * Math.PI);
 });
 
 test("the same work is always in the same place, in whatever order it comes", () => {
-  assert.deepEqual(layOut(many, ties, WIDE, HIGH).places.get("p0w9"), layOut([...many].reverse(), ties, WIDE, HIGH).places.get("p0w9"));
+  assert.deepEqual(layOut(many, WIDE, HIGH).places.get("p0w9"), layOut([...many].reverse(), WIDE, HIGH).places.get("p0w9"));
 });
 
-const moved = (before, after) => before.islands.map(({ project, x, y }) => {
-  const now = after.islands.find((island) => island.project === project);
-  return Math.hypot(now.x - x, now.y - y);
+test("an empty memory has a map too, and so has one with a single piece of work", () => {
+  assert.deepEqual([layOut([], WIDE, HIGH).places.size, layOut([], WIDE, HIGH).slices], [0, []]);
+  const { places, middle } = layOut([work("a", "d:/p")], WIDE, HIGH);
+  assert.deepEqual([places.get("a").x, places.get("a").y], [middle.x, middle.y]);
 });
 
-test("one more piece of work leaves every island where it was", () => {
-  const before = layOut(many, ties, WIDE, HIGH);
-  for (const project of ["d:/projects/project-1", "d:/projects/project-9", "d:/projects/new"]) {
-    const after = layOut([...many, work("new", project)], [...ties, tie("new", "p1w0")], WIDE, HIGH, before.anchors);
-    assert.ok(Math.max(...moved(before, after)) < 60, `${project}: ${Math.max(...moved(before, after))}`);
-    assert.deepEqual(after.anchors.get("d:/projects/project-0"), before.anchors.get("d:/projects/project-0"));
+const LENS = (width, height) => ({ x: width - 60, y: height - 110, w: 60, h: 110 });
+const tabsAt = (layout, camera, width, height) => {
+  const places = new Map([...layout.places].map(([id, place]) => [id, seen(camera, place)]));
+  return { places, tabs: tabsOf(layout, camera, places, { width, height, lens: LENS(width, height) }, (_, isAt) => isAt && camera.close > 1.5) };
+};
+
+test("every project has its name beside the circles, where it covers no work and no other name", () => {
+  const layout = layOut(many, WIDE, HIGH);
+  const { tabs } = tabsAt(layout, WHOLE, WIDE, HIGH);
+  assert.deepEqual(tabs.map(({ project }) => project).sort(), layout.slices.map(({ project }) => project).sort());
+  for (const tab of tabs) {
+    const box = tabBox(tab);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= WIDE && box.y + box.h <= HIGH, `${tab.project} is on the page`);
+    assert.ok(!cover(box, LENS(WIDE, HIGH)), `${tab.project} is not under the buttons`);
+    assert.deepEqual(tabs.filter((other) => other !== tab && cover(box, tabBox(other))).map(({ project }) => project), []);
+    assert.deepEqual([...layout.places].filter(([, { x, y, r }]) => cover(box, { x: x - r, y: y - r, w: 2 * r, h: 2 * r })).map(([id]) => id), []);
   }
 });
 
-test("the islands get new places when the old ones would keep everything small", () => {
-  const few = many.filter(({ project }) => !/-[01]$/.test(project));
-  const corner = new Map(few.map(({ project }, n) => [project, { x: 0.45 + (n % 5) / 50, y: 0.5 }]));
-  const { anchors, islands } = layOut(few, ties, WIDE, HIGH, corner);
-  assert.equal(islands.length, SIZES.length - 2);
-  assert.notDeepEqual(anchors, corner);
-});
-
-test("each size of window has its own places, and a new size starts from the last one", () => {
-  const kept = new Map();
-  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
-  assert.equal(readAnchors(1280, 660, MINE).size, 0);
-  const [wide, narrow] = [new Map([["d:/p", { x: 0.2, y: 0.5 }]]), new Map([["d:/p", { x: 0.5, y: 0.9 }]])];
-  keepAnchors(1280, 660, wide, MINE);
-  assert.deepEqual(readAnchors(358, 700, MINE), wide);
-  keepAnchors(358, 700, narrow, MINE);
-  assert.deepEqual(readAnchors(1284, 655, MINE), wide);
-  assert.deepEqual(readAnchors(358, 700, MINE), narrow);
-});
-
-for (const [width, high] of [[WIDE, HIGH], [348, 951]]) test(`there is room for the tab of each island, with its lock, when it is ${width} wide`, () => {
-  const { places, islands } = layOut(many, ties, width, high);
-  const tabs = islands.map((island) => ({ island, box: islandNameBox(island) }));
-  for (const { island, box } of tabs) {
-    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= width, `the tab of ${island.project} is on the page`);
-    assert.deepEqual(tabs.filter((other) => other.island !== island && cover(box, other.box)).map((other) => other.island.project), []);
-    const under = [...places].filter(([, { x, y, r }]) => cover(box, { x: x - r, y: y - r, w: 2 * r, h: 2 * r })).map(([id]) => id);
-    assert.deepEqual(under, [], `${island.project} covers work`);
+test("wherever you go, the project you are at has its name on the page, with the way to its memories", () => {
+  for (const [width, height] of SIZES_OF_PAGE) {
+    const layout = layOut(many, width, height);
+    for (const { project, ids } of layout.slices) {
+      const camera = onto(ids.map((id) => layout.places.get(id)), { width, height }, { top: 0, bottom: height });
+      const { tabs } = tabsAt(layout, camera, width, height);
+      const box = tabBox(tabs.find((tab) => tab.project === project) ?? assert.fail(`${project} has no name at ${width}`));
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= width && box.y + box.h <= height, project);
+      assert.ok(tabs.filter(({ open }) => open).length <= 1);
+      assert.ok(tabs.every((tab) => tabs.every((other) => other === tab || !cover(tabBox(tab), tabBox(other)))));
+    }
   }
-});
-
-test("the map of somebody else is remembered apart from yours", () => {
-  const kept = new Map();
-  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
-  const [mine, sam] = [new Map([["app", { x: 1, y: 2 }]]), new Map([["app", { x: 5, y: 6 }]])];
-  keepAnchors(1280, 660, mine, MINE);
-  keepAnchors(1280, 660, sam, theirs("sam", "Sam"));
-  keepHues(new Map([["app", 60]]), theirs("sam", "Sam"));
-  assert.deepEqual(readAnchors(1280, 660, MINE), mine);
-  assert.deepEqual(readAnchors(1280, 660, theirs("sam", "Sam")), sam);
-  assert.equal(readHues(MINE).size, 0);
-});
-
-test("the islands closest to each other have different colours", () => {
-  const { places, islands } = layOut(many, ties, WIDE, HIGH);
-  const hues = giveHues(islands, places, new Map());
-  assert.deepEqual([...hues.keys()].sort(), islands.map(({ project }) => project).sort());
-  const between = (one, other) => Math.min(...one.ids.flatMap((a) => other.ids.map((b) => Math.hypot(places.get(a).x - places.get(b).x, places.get(a).y - places.get(b).y))));
-  for (const island of islands) {
-    const [closest] = islands.filter((other) => other !== island).sort((a, b) => between(island, a) - between(island, b));
-    assert.notEqual(hues.get(island.project), hues.get(closest.project), `${island.project} looks like ${closest.project}`);
-  }
-});
-
-test("a project keeps its colour when others come, and when the window is another size", () => {
-  const few = many.filter(({ project }) => !/-(0|9)$/.test(project));
-  const before = layOut(few, ties, WIDE, HIGH);
-  keepHues(giveHues(before.islands, before.places, new Map()), MINE);
-  const known = readHues(MINE);
-  const after = layOut(many, ties, 358, 700);
-  const hues = giveHues(after.islands, after.places, known);
-  assert.equal(hues.size, SIZES.length);
-  for (const [project, hue] of known) assert.equal(hues.get(project), hue);
-});
-
-test("a phone has room for all of it, and so has an empty memory", () => {
-  const { places } = layOut(many, ties, 358, 520);
-  assert.equal(places.size, many.length);
-  assert.deepEqual(layOut([], [], WIDE, HIGH), { places: new Map(), islands: [], anchors: new Map() });
-  assert.equal(layOut([work("a", "d:/p")], [], WIDE, HIGH).places.size, 1);
-});
-
-test("the line around an island has every dot in it", () => {
-  const dots = [[0, 0], [10, 0], [10, 10], [0, 10], [5, 5]].map(([x, y]) => ({ x, y, r: 1 }));
-  assert.deepEqual(new Set(shore(dots).map(({ x, y }) => `${x} ${y}`)), new Set(["0 0", "10 0", "10 10", "0 10"]));
-  assert.equal(shore(dots.slice(0, 1))[0], dots[0]);
 });
 
 const PAGE = { width: WIDE, height: HIGH };
@@ -160,29 +115,28 @@ test("you never lose the map: as far away as it goes you see all of it, and it s
   }
 });
 
-test("going to an island shows all of it, in the part of the map that you see", () => {
-  const { places, islands } = layOut(many, ties, WIDE, HIGH);
-  for (const inSight of [{ top: 0, bottom: HIGH }, { top: 200, bottom: HIGH }]) for (const { project, ids } of islands) {
-    const on = ids.map((id) => seen(onto(ids.map((one) => places.get(one)), PAGE, inSight), places.get(id)));
-    assert.ok(on.every((dot) => inside(dot, WIDE, inSight.bottom) && dot.y - dot.r > inSight.top), `${project} from ${inSight.top}`);
+test("going to a project shows all of it, in the part of the map that you see, or its middle if it is too long for that", () => {
+  const { places, slices } = layOut(many, WIDE, HIGH);
+  for (const top of [0, 200]) for (const { project, ids } of slices) {
+    const camera = onto(ids.map((id) => places.get(id)), PAGE, { top, bottom: HIGH });
+    const on = ids.map((id) => seen(camera, places.get(id)));
+    const all = on.every((dot) => inside(dot, WIDE, HIGH) && dot.y - dot.r > top);
+    const middle = (Math.min(...on.map(({ y }) => y)) + Math.max(...on.map(({ y }) => y))) / 2;
+    assert.ok(all || (top > 0 && Math.abs(middle - (top + HIGH) / 2) < 40), `${project} from ${top}`);
   }
 });
 
-test("the coast goes through the outermost work, also when there is only one or two of them", () => {
-  const dots = [[0, 0], [40, 0], [40, 40], [0, 40], [20, 20]].map(([x, y]) => ({ x, y, r: 1 }));
-  const line = coast(dots);
-  for (const corner of ["0.0 0.0", "40.0 0.0", "40.0 40.0", "0.0 40.0"]) assert.ok(line.includes(corner), corner);
-  assert.ok(!line.includes("20.0 20.0") && !line.includes("NaN"));
-  assert.equal(coast(dots.slice(0, 1)), "M0.0 0.0Z");
-  assert.equal(coast(dots.slice(0, 2)), "M0.0 0.0L40.0 0.0Z");
-  assert.equal(coast([]), "");
-  assert.ok(isOnLand(shore(dots), { x: 20, y: 10 }, 5) && isOnLand(shore(dots), { x: 44, y: 20 }, 5) && !isOnLand(shore(dots), { x: 50, y: 20 }, 5));
+test("the likelier you come back to work, the hotter it looks, from grey to orange", () => {
+  const chances = [0, 0.0001, 0.001, 0.01, 0.03, 0.1, 0.25, 1];
+  const heats = chances.map((warmth) => heatOf({ warmth, layer: warmth < 0.03 ? "archive" : "recent" }));
+  assert.deepEqual([...heats].sort((a, b) => a - b), heats);
+  assert.deepEqual([heats[0], heats[1], heats.at(-2), heats.at(-1)], [0, 0, 1, 1]);
+  assert.ok(heats[2] > 0.1 && heats[2] < heats[3] - 0.1, "old work cools down slowly, and not all at once");
+  assert.deepEqual([0, 0.45, 1].map(colourOf), [{ hot: 0, warm: 0 }, { hot: 0, warm: 100 }, { hot: 100, warm: 100 }]);
 });
 
-test("from afar the lines say what hangs together, and no more: the strongest ones", () => {
-  const threads = byId([...["a", "b", "c"].map((id) => work(id, "d:/p")), ...["x", "y"].map((id) => work(id, "d:/q"))]);
-  const all = [tie("a", "b", 5), tie("b", "c", 4), tie("a", "c", 1), tie("a", "x", 1), tie("b", "y", 3), tie("x", "y", 1)];
-  assert.deepEqual([...backbone(all, threads)].map(({ one, other }) => one + other).sort(), ["ab", "bc", "by", "xy"]);
+test("what you said is finished is no longer hot, however lately it was", () => {
+  assert.ok(heatOf({ warmth: 1, layer: "archive" }) < heatOf({ warmth: 0.031, layer: "recent" }));
 });
 
 test("in front of work, the closest is at the top and what is behind it follows", () => {
@@ -240,6 +194,7 @@ test("the work of somebody else is read into the same words as yours, and stays 
   const looking = new Looking("sam");
   assert.equal(await looking.look(false), true);
   assert.deepEqual([looking.chats, looking.state.work.threads[0].name, looking.state.tied.files[0].threads, looking.state.agents[0].thread], [true, "Login", ["t1"], "t1"]);
+  assert.equal(heatOf(looking.state.work.threads[0]), 1); // how warm it is was not told, only that it is active
   const before = looking.state;
   answers["team/look"] = { chats: true, agents: [agent], map: null };
   assert.equal(await looking.look(true), false);

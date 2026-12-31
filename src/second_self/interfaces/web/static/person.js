@@ -73,7 +73,7 @@ export function personView(id) {
       part(own ? "Files you come back to" : `Files ${name} comes back to`, [...tied.files].sort(mostUsed).slice(0, FILES).map((file) => fileRow(file, whose)))) };
     const sheet = walkSheet(map, about(map, nothing, friend), quiet, own
       ? { title: "Your work, as your group sees it", hint: "Locked projects are not here. Nobody is told that they exist.", none: "Every project of yours is locked, so there is nothing to see." }
-      : { title: `${name}'s work`, hint: `Each island is a project that ${name} left open. Click one to go closer, and click work to see what it was about.`, none: `There is no work of ${name} to see.` });
+      : { title: `${name}'s work`, hint: `The middle is what ${name} did last. Each project they left open has its own direction. Click a project or a piece of work to go closer.`, none: `There is no work of ${name} to see.` });
     const tabs = [["Map", whose.map], ["Chats", whose.chats]].map(([word = "", href]) => el("a", { href }, word));
     const choice = el("nav", { class: "tabs", "aria-label": own ? "What they see" : `Work of ${name}` }, ...tabs);
     const summary = el("p", {});

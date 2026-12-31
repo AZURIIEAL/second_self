@@ -2,7 +2,7 @@
 
 /** @typedef {import("./types").ThreadDetail} ThreadDetail */
 /** @typedef {import("./types").FoundWork} FoundWork */
-/** @typedef {{ mine: boolean, name: string, map: string, chats: string, kept: string }} Whose `kept`: what the browser puts in front of the names under which it remembers this map */
+/** @typedef {{ mine: boolean, name: string, map: string, chats: string }} Whose */
 /**
  * Somebody whose work you look at. You can change nothing there.
  * @typedef {object} Friend
@@ -15,7 +15,7 @@
  */
 
 /** @type {Whose} */
-export const MINE = { mine: true, name: "", map: "#/now", chats: "#/memories", kept: "" };
+export const MINE = { mine: true, name: "", map: "#/now", chats: "#/memories" };
 
 /** @param {string} id @param {string} name @returns {Whose} */
-export const theirs = (id, name) => ({ mine: false, name, map: `#/team/${id}`, chats: `#/team/${id}/chats`, kept: `${id} ` });
+export const theirs = (id, name) => ({ mine: false, name, map: `#/team/${id}`, chats: `#/team/${id}/chats` });

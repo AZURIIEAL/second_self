@@ -52,8 +52,11 @@ export class Looking {
   }
 }
 
+/** How warm it is exactly is not told, so what stands for it is the least it has to be for its layer. */
+const WARMTH = { active: 0.25, recent: 0.03, archive: 0 };
+
 /** @param {ShownWork} work @returns {ThreadSummary} */
-const thread = (work) => ({ ...work, warmth: 0, pinned: false });
+const thread = (work) => ({ ...work, warmth: WARMTH[work.layer], pinned: false });
 
 /** @param {ShownAgent} agent @returns {State["agents"][number]} */
 const agent = ({ work, work_name, ...rest }) => ({ ...rest, session: "", thread: work, thread_name: work_name });

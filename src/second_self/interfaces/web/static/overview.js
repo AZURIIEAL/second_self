@@ -1,28 +1,26 @@
-/** The picture of all work: every island, as it looks from where you are. */
+/** The picture of all work: the circles around now, as they look from where you are. */
 
 import { NARROW } from "./around.js";
-import { grown } from "./camera.js";
-import { isOnLand } from "./coast.js";
-import { onGround } from "./grounds.js";
-import { SHORE, shore } from "./islands.js";
-import { Labels, labelMark } from "./labels.js";
-import { islandMark, islandName, islandNameBox, tieMark } from "./marks.js";
+import { seen } from "./camera.js";
+import { Labels, cover, labelMark } from "./labels.js";
+import { circleMark, countBox, countMark, sliceMark, tabBox, tabMark, tieMark } from "./marks.js";
 import { boxes, dots, rings } from "./pictures.js";
+import { sliceAt, tabsOf } from "./tabs.js";
 
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
-/** @typedef {import("./types").WorkTie} WorkTie */
 /** @typedef {import("./camera.js").Camera} Camera */
-/** @typedef {import("./islands.js").Place} Place */
-/** @typedef {import("./islands.js").Island} Island */
+/** @typedef {import("./camera.js").Point} Point */
+/** @typedef {import("./circles.js").Box} Box */
+/** @typedef {import("./circles.js").Layout} Layout */
+/** @typedef {import("./circles.js").Place} Place */
 /** @typedef {import("./labels.js").Label} Label */
 /** @typedef {import("./labels.js").Side} Side */
-/** @typedef {import("./marks.js").Tab} Tab */
 /** @typedef {import("./pictures.js").Scene} Scene */
+/** @typedef {{ x: number, y: number, said: string }} Count */
 /**
  * @typedef {object} View what there is to see, and from where
- * @property {Island[]} islands
+ * @property {Layout} layout
  * @property {Camera} camera
- * @property {Set<WorkTie>} backbone the lines that are there from afar as well
  * @property {Set<string> | null} found what was searched for
  * @property {string} project whose name the pointer is on
  * @property {Map<string, Label>} names those that were there before: while you move, they stay with their dots
@@ -30,8 +28,6 @@ import { boxes, dots, rings } from "./pictures.js";
 
 const NAMED = 60; // how many pieces of work may show their name, if there is room
 const TELLS = 1.5; // from this close on, work in the archive says its name, and the way to its memories is open
-const ALL_LINES = 2; // from this close on, every line is there
-const [TOP, EDGE] = [22, 8]; // a tab stays this far on the page for as long as its island is there
 /** @type {Side[]} */
 const BESIDE = ["right", "left", "below", "above"];
 /** @type {Side[]} */
@@ -39,49 +35,48 @@ const ANYWHERE = [...BESIDE, "above left", "above right", "below left", "below r
 
 /** @param {Scene} scene @param {Map<string, Place>} places @param {View} view @returns {{ marks: SVGElement[], names: Map<string, Label> }} */
 export function allWork(scene, places, view) {
-  const { threads, ties, pointed, moving, locked, over, hues, whose } = scene;
-  const { islands, camera, found, project } = view;
+  const { threads, ties, pointed, moving, locked, over, whose } = scene;
+  const { layout, camera, found, project } = view;
   const near = pointed === null ? null : new Set([pointed, ...ties.of(pointed).map(({ id }) => id)]);
   const faded = (/** @type {string} */ id) => (found ? !found.has(id) : near ? !near.has(id) : project !== "" && threads.get(id)?.project !== project);
-  /** @type {SVGElement[]} Between two islands a line is a way over the sea: it goes under all land, unless you point at it. */
-  const ways = [];
-  const lines = ties.all.flatMap((tie) => {
-    const { one, other, strength } = tie;
-    const [a, b] = [places.get(one), places.get(other)];
-    const on = pointed !== null && (one === pointed || other === pointed);
-    if (!a || !b || (!on && camera.close < ALL_LINES && !view.backbone.has(tie))) return [];
-    const home = threads.get(one)?.project ?? "";
-    const across = home !== threads.get(other)?.project;
-    const line = tieMark(a, b, strength, { near: on, slight: !view.backbone.has(tie), faded: near ? !on : faded(one) || faded(other), across, hue: hues.get(home) });
-    if (across && !on) ways.push(line);
-    return across && !on ? [] : [line];
+  const middle = seen(camera, { ...layout.middle, r: 0 });
+  // The circles are about time. What was done to the same files shows for the work you point at.
+  const lines = pointed === null ? [] : ties.of(pointed).flatMap(({ id, tie }) => {
+    const [a, b] = [places.get(pointed), places.get(id)];
+    return a && b ? [tieMark(a, b, tie.strength, { near: true })] : [];
   });
-  const lands = islands.map((island) => ({ island, on: island.ids.flatMap((id) => places.get(id) ?? []) }));
-  const tabs = lands.flatMap(({ island, on }) => tabOf(island.project, on, scene, camera));
-  const names = moving ? view.names : namesOf(scene, places, view, tabs, faded, near);
-  const grounds = new Map(moving ? [] : lands.map(({ island, on }) => [island.project, shore(on)]));
+  const tabs = tabsOf(layout, camera, places, scene, (one, isAt) => camera.close >= TELLS && (isAt || over === one));
+  const counts = countsOf(layout, camera, places, scene);
+  const names = moving ? view.names : namesOf(scene, places, view, [...tabs.map(tabBox), ...counts.map(countBox)], faded, near);
   const written = [...names].flatMap(([id, label]) => {
-    const [place, home] = [places.get(id), threads.get(id)?.project ?? ""];
-    if (!place) return [];
-    const ground = grounds.get(home);
-    const { x, y, w, h } = label.box;
-    // The edge of a name has the colour of what is under it: of its island, or of the sheet.
-    const onLand = ground && isOnLand(ground, { x: x + w / 2, y: y + h / 2 }, SHORE * grown(camera));
-    return [onGround(labelMark(label, place, faded(id) ? "faded" : view.names.has(id) || view.names.size === 0 ? "" : "fresh"), onLand ? hues.get(home) : undefined)];
+    const place = places.get(id);
+    return place ? [labelMark(label, place, faded(id) ? "faded" : view.names.has(id) || view.names.size === 0 ? "" : "fresh")] : [];
   });
   return {
     marks: [
-      ...ways,
-      ...lands.map(({ island, on }) => islandMark(island.project, on, island.project === project, hues.get(island.project), grown(camera))),
-      ...lines, ...dots(scene, places, faded), ...written, ...rings(scene, places),
-      ...tabs.map((tab) => islandName(tab, { locked: locked.has(tab.project), near: over === tab.project, hue: hues.get(tab.project), whose })),
+      circleMark(middle, layout.edge * camera.close, "edge"),
+      ...layout.circles.map(({ r }) => circleMark(middle, r * camera.close)),
+      ...layout.slices.map((slice) => sliceMark(slice, middle, layout.edge * camera.close, slice.project === (project || over))),
+      ...counts.map(countMark), ...lines, ...dots(scene, places, faded), ...written, ...rings(scene, places),
+      ...tabs.map((tab) => tabMark(tab, { locked: locked.has(tab.project), near: over === tab.project, whose })),
     ],
     names,
   };
 }
 
-/** @param {Scene} scene @param {Map<string, Place>} places @param {View} view @param {Tab[]} tabs @param {(id: string) => boolean} faded @param {Set<string> | null} near @returns {Map<string, Label>} */
-function namesOf(scene, places, { camera, found }, tabs, faded, near) {
+/** How many messages ago each circle is: at the top, or beside the slice you are in when the top is out of sight. @param {Layout} layout @param {Camera} camera @param {Map<string, Place>} places @param {Scene} scene @returns {Count[]} */
+function countsOf(layout, camera, places, { width, height }) {
+  const middle = seen(camera, { ...layout.middle, r: 0 });
+  const isTop = middle.x > 0 && middle.x < width && middle.y > height / 3;
+  const at = isTop ? undefined : sliceAt(layout, camera, { width, height });
+  const work = [...places.values()].map(({ x, y, r }) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }));
+  return layout.circles.flatMap(({ messages, r }) => (at ? [at.from, at.from + at.span] : [-Math.PI / 2])
+    .map((turn) => ({ x: middle.x + r * camera.close * Math.cos(turn), y: middle.y + r * camera.close * Math.sin(turn), said: String(messages) }))
+    .filter((count) => count.x > 20 && count.y > 14 && count.x < width - 20 && count.y < height - 14 && !work.some((dot) => cover(dot, countBox(count)))).slice(0, 1));
+}
+
+/** @param {Scene} scene @param {Map<string, Place>} places @param {View} view @param {Box[]} taken @param {(id: string) => boolean} faded @param {Set<string> | null} near @returns {Map<string, Label>} */
+function namesOf(scene, places, { camera, found }, taken, faded, near) {
   const { threads, ties, agents, width, height, pointed, tip, lens } = scene;
   const only = found ?? near;
   const tells = camera.close >= TELLS;
@@ -90,7 +85,7 @@ function namesOf(scene, places, { camera, found }, tabs, faded, near) {
     const place = places.get(id);
     return place !== undefined && place.x > 0 && place.y > 0 && place.x < width && place.y < height;
   };
-  const labels = new Labels(width, height, [...boxes(scene, places, (id) => isHere(id) && !faded(id)), ...tabs.map(islandNameBox), lens, ...(tip ? [tip] : [])]);
+  const labels = new Labels(width, height, [...boxes(scene, places, (id) => isHere(id) && !faded(id)), ...taken, lens, ...(tip ? [tip] : [])]);
   const wanted = [...threads.values()].filter(({ id, layer }) => isHere(id) && (only ? only.has(id) : tells || layer !== "archive" || agents.has(id)));
   for (const thread of inTurn(wanted, ties).slice(0, NAMED)) {
     const place = places.get(thread.id);
@@ -110,21 +105,4 @@ function inTurn(threads, ties) {
   const warm = threads.filter(({ layer }) => layer !== "archive").sort((a, b) => a.quiet_for - b.quiet_for);
   const cold = threads.filter(({ layer }) => layer === "archive").sort((a, b) => weight(b) - weight(a));
   return [...warm, ...cold];
-}
-
-/**
- * The tab stands on the coast. When that is out of sight it stays at the edge of the page, so that you know where you
- * are. @param {string} project @param {Place[]} on @param {Scene} scene @param {Camera} camera @returns {Tab[]} none if you hardly see the island
- */
-function tabOf(project, on, { width, height, over }, camera) {
-  const land = SHORE * grown(camera);
-  const [left, right] = [Math.min(...on.map(({ x }) => x)) - land, Math.max(...on.map(({ x }) => x)) + land];
-  const [top, bottom] = [Math.min(...on.map(({ y }) => y)) - land, Math.max(...on.map(({ y }) => y)) + land];
-  const middle = (left + right) / 2;
-  if (bottom < TOP || top > height - TOP || middle < 0 || middle > width) return [];
-  const isAt = left < width / 2 && right > width / 2 && top < height / 2 && bottom > height / 2;
-  const tab = { project, x: middle, y: Math.max(TOP, top - 6), open: camera.close >= TELLS && (isAt || over === project) };
-  const { x, w } = islandNameBox(tab);
-  const inside = Math.max(EDGE, Math.min(width - EDGE - w, x));
-  return [{ ...tab, x: tab.x + inside - x }];
 }

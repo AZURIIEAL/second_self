@@ -57,7 +57,7 @@ main { min-width: 0; padding: 14px 14px 14px 0; }
 :is(.button, .actions button, .instead button, .rename button):active { background: var(--hover); }
 :is(.button, .actions button, .rename button).main { border-color: var(--solid); background: var(--solid); color: var(--on-solid); }
 :is(.button, .actions button, .rename button).main:is(:hover, :active):not(:disabled) { background: color-mix(in srgb, var(--solid) 84%, var(--sheet)); }
-.main .i-ring { stroke: var(--live-on-solid); stroke-width: 2.4; }
+.main .i-ring { stroke: var(--live); stroke-width: 2.4; }
 button:disabled, .actions button:disabled { border-color: transparent; background: var(--hover); color: var(--muted); cursor: default; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .actions .icon { width: 16px; height: 16px; }
@@ -102,10 +102,10 @@ input:not([type="radio"], [type="checkbox"], [type="search"]) { padding: 6px 11p
 .row:is(:hover, [aria-current]) .name { color: var(--ink); }
 
 .dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--far); }
-.dot.recent { width: 8px; height: 8px; background: var(--muted); }
-.dot.active { width: 11px; height: 11px; background: var(--ink); }
-.dot.here { width: 13px; height: 13px; border: 3px solid var(--live); outline: 1px solid var(--ink); outline-offset: -1px; background: none; }
-.dot.here.idle { border: 1.8px solid var(--ink); outline: none; }
+.dot.recent { width: 8px; height: 8px; background: var(--warm); }
+.dot.active { width: 11px; height: 11px; background: var(--hot); }
+.dot.here { width: 13px; height: 13px; border: 2.5px solid var(--live); background: none; }
+.dot.here.idle { border: 1.8px solid var(--ink); }
 
 /* An agent: at work, waiting for you, or done for now. */
 .mark { flex: none; width: 18px; height: 18px; overflow: visible; }

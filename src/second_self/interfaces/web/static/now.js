@@ -19,7 +19,7 @@ export function nowView(readOpen, readWork, readTeam) {
   const agents = el("section", { class: "agents", "aria-label": "Agents" });
   const summary = el("p", {});
   const sheet = walkSheet(map, around, quiet, {
-    title: "Your memory", hint: "Each island is a project, and a line means that the same files were used. Click an island to go closer, or work to stand in front of it.",
+    title: "Your memory", hint: "The middle is now, and the circles count the messages since. Each project has its own direction. Click a project or a piece of work to go closer.",
     none: "Nothing yet. Work shows up here as soon as you talk to an agent.",
   });
 
