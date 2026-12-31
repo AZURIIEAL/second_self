@@ -1,4 +1,4 @@
-"""Draw the animated diagrams of README.md and TEAM.md again.
+"""Draw the animated diagrams of README.md again.
 
     python -m docs.draw     writes docs/diagrams/*.svg
 

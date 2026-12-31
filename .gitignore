@@ -10,3 +10,7 @@ __pycache__/
 # Impeccable, a design skill that each developer installs for themselves.
 .claude/agents/impeccable-*
 .claude/skills/impeccable/
+
+# Plans, rules and notes stay on this machine. Only the README is for everybody.
+*.md
+!/README.md

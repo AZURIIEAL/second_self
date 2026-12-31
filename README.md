@@ -17,8 +17,6 @@ Reading and sorting your history costs nothing, because no AI model is used for 
 
 ## How far it is
 
-[PLAN.md](PLAN.md) explains the idea and the stages.
-
 | Stage | What it gives you | Now |
 | --- | --- | --- |
 | 1. Follow the work | It tells your tasks apart, and sees when you switch, juggle or drift | built |
@@ -96,7 +94,7 @@ This opens a page in your browser, and runs until you stop it with Ctrl+C. Run i
   - Beside the map is what needs you. **Left open** lists questions you never answered, changes nobody committed and tests that fail. For work you clicked, it shows what came of it, and lets you go on with it in a chat.
 - **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
-- **Team** is for working with others. Start a group or join one, see who is online, and read the log of everything that was asked, answered and looked at. Click a name to see their map and where their agents work, and their chats if they share them. Every project has a lock, here and on the map: point at the project and click the lock. [TEAM.md](TEAM.md) explains how to start with a friend.
+- **Team** is for working with others. Start a group or join one, see who is online, and read the log of everything that was asked, answered and looked at. Click a name to see their map and where their agents work, and their chats if they share them. Every project has a lock, here and on the map: point at the project and click the lock.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
 
 ### One message in a chat
@@ -171,13 +169,13 @@ second-self reject <id>               # not true, and never learn it again
 
 ![A question from a friend's agent goes through an encrypted door and a check that the project is open. Your Claude Code answers from your memory and a copy of the committed code, a filter takes out passwords and keys, and the log keeps every word. A locked project sounds the same as one that does not exist.](docs/diagrams/team.svg)
 
-In a group, agents ask each other instead of guessing. What may be asked about is decided before the answering agent starts, and not by that agent. [TEAM.md](TEAM.md) has the rest.
+In a group, agents ask each other instead of guessing. What may be asked about is decided before the answering agent starts, and not by that agent.
 
 ## Where things live
 
 ![The code in four columns: ways in, application, domain and infrastructure. Each part lights up in turn with everything it needs. Every way in goes through an application layer, and nothing in the domain needs anything outside it.](docs/diagrams/structure.svg)
 
-The code is split by what it knows about. Each part has the same layers, and the lines point towards the domain, which reads no files, no database and no clock. A test checks that. [CLAUDE.md](CLAUDE.md) has the full structure and the rules.
+The code is split by what it knows about. Each part has the same layers, and the lines point towards the domain, which reads no files, no database and no clock. A test checks that.
 
 | Folder in `src/second_self/` | What it does |
 | --- | --- |

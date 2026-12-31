@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 from docs.draw import FOLDER, SCENES
 
 ROOT: Final = Path(__file__).resolve().parents[2]
-PAGES: Final = ("README.md", "TEAM.md")
+PAGE: Final = "README.md"
 AGAIN: Final = "The code changed what this picture shows. Run `python -m docs.draw`."
 
 
@@ -26,9 +26,7 @@ class DiagramsTest(unittest.TestCase):
                 self.assertNotRegex(svg, r"<script|<image|<foreignObject|@import|\bon\w+=|href=")
                 self.assertIn("prefers-reduced-motion", svg)
 
-    def test_every_picture_is_on_a_page_and_every_page_has_its_pictures(self) -> None:
-        shown = {
-            name for page in PAGES for name in re.findall(r"\(docs/diagrams/([\w-]+)\.svg\)", (ROOT / page).read_text(encoding="utf-8"))
-        }
+    def test_every_picture_is_on_the_page_and_the_page_has_its_pictures(self) -> None:
+        shown = set(re.findall(r"\(docs/diagrams/([\w-]+)\.svg\)", (ROOT / PAGE).read_text(encoding="utf-8")))
         self.assertEqual(shown, set(SCENES))
         self.assertEqual({file.stem for file in FOLDER.iterdir()}, set(SCENES))
