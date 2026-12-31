@@ -91,7 +91,7 @@ export class TeamLog {
   }
 
   draw() {
-    this.about.textContent = this.person ? `Only what was asked by ${this.person}, or of them.` : "Every question, what was looked at, and what was told. It stays on this computer.";
+    this.about.textContent = this.person ? `Only what was asked by ${this.person}, or of them.` : "Every question, what was told, and who looked at your work. It stays on this computer.";
     if (this.tabs.childElementCount === 0) {
       this.tabs.append(...PARTS.map(([part, name]) => el("button", { type: "button", "data-part": part, "data-name": name, click: () => {
         this.part = part;

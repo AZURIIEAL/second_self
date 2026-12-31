@@ -14,7 +14,7 @@ from second_self.team.domain.services.invitation_code import read_code
 from second_self.team.infrastructure.network.secure_line import call
 from second_self.work.infrastructure.sqlite.database import connect
 from tests.team.computer import HERE, Computer, join, on_this_computer, start_group
-from tests.work.samples import login
+from tests.work.samples import login, turn
 
 
 class DoorTest(unittest.TestCase):
@@ -72,11 +72,29 @@ class DoorTest(unittest.TestCase):
         assert invitation
         asked = {"id": "1", "project": "app", "question": "What is there?"}
         hello = {"name": "Eve", "computer": "PC", "port": 1, "projects": [], "rule": "itself"}
-        for message in ({"what": "ask", "asked": asked}, {"what": "greet", "hello": hello}, {"what": "part"}, {"what": "received", "letters": []}):
+        for message in ({"what": "ask", "asked": asked}, {"what": "greet", "hello": hello}, {"what": "part"}, {"what": "received", "letters": []},
+                        {"what": "look"}, {"what": "chat", "work": "t1"}, {"what": "search", "words": "login"}):  # fmt: skip
             with self.subTest(message):
                 self.assertEqual(self.say(message, INVITED, invitation.secret), [{"error": "That is not something to ask here."}])
         self.assertEqual(self.abe.agent.tasks, [])
         self.assertIsNotNone(self.abe.see().invitation)
+
+    def test_looking_shows_what_is_open_and_nothing_more(self) -> None:
+        self.abe.remember([turn(2, "my letter", project="d:/cv", reply="Written")])
+        self.abe.lock("d:/cv")
+        (seen,) = self.say({"what": "look"})
+        assert isinstance(seen, dict)
+        self.assertEqual(set(seen), {"chats", "agents", "map"})
+        self.assertEqual([work["id"] for work in seen["map"]["works"]], ["t1"])
+        self.assertEqual(self.say({"what": "look", "known": seen["map"]["mark"]}), [{"chats": False, "agents": [], "map": None}])
+        for message in ({"what": "chat", "work": "t1"}, {"what": "search", "words": "login"}, {"what": "chat", "work": "t2"}):
+            with self.subTest(message):  # whatever they send along, it is not up to them
+                self.assertEqual(self.say({**message, "chats": True, "reading": True}), [{"error": "Abe does not share chats."}])
+        self.abe.share_chats()
+        (chat,) = self.say({"what": "chat", "work": "t1"})
+        assert isinstance(chat, dict)
+        self.assertEqual(chat["messages"][0]["outcome"], "Login session cookie fixed")
+        self.assertEqual(self.say({"what": "chat", "work": "t2"}), [{"error": "There is no such chat here."}])
 
     def test_who_is_in_the_group_cannot_join_again(self) -> None:
         with self.abe.team() as team:
@@ -88,7 +106,8 @@ class DoorTest(unittest.TestCase):
     def test_nonsense_gets_an_answer_and_does_no_harm(self) -> None:
         for message in (b"\n", b"[1]\n", b"{broken\n", b'"ask"\n', {}, {"what": 5}, {"what": "memory"}, {"what": "ask"}, {"what": "ask", "asked": []},
                         {"what": "ask", "asked": {"id": 1, "project": "app", "question": "x"}}, {"what": "greet", "hello": {"port": True}},
-                        {"what": "greet", "hello": {"port": 99999999, "projects": []}}, {"what": "received", "letters": "all"}):  # fmt: skip
+                        {"what": "greet", "hello": {"port": 99999999, "projects": []}}, {"what": "received", "letters": "all"},
+                        {"what": "look", "known": 5}, {"what": "chat"}, {"what": "chat", "work": ["t1"]}, {"what": "search", "words": ""}):  # fmt: skip
             with self.subTest(message):
                 (answer,) = self.say(message)
                 assert isinstance(answer, dict)

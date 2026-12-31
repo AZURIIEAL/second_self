@@ -1,34 +1,65 @@
 /* The map of memory. Ink is what you are on, and it pales with what you leave behind. */
-.map { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; padding: 16px 20px 13px; }
+.map { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; padding: 16px var(--side) 13px; --side: 20px; }
 .map > header { display: flex; flex-wrap: wrap; align-items: start; gap: 10px 12px; }
 .map > header > div { flex: 1 1 260px; }
 .map > header .hint { text-wrap: pretty; line-height: 1.45; }
 .map > header .search { flex: 0 1 226px; }
 .map > header .button .icon { width: 16px; height: 16px; margin-left: -5px; }
-.stage { position: relative; min-width: 0; min-height: 0; margin-top: 8px; user-select: none; }
+/* The map goes to the edge of its sheet. What you only see a part of fades there. */
+.stage { position: relative; display: grid; place-items: end; min-width: 0; min-height: 0; margin: 8px calc(-1 * var(--side)) 0; user-select: none; touch-action: pan-y; }
+.stage.close { cursor: grab; touch-action: none; }
+.stage.held, .stage.held .picture { cursor: grabbing; }
+.stage.close .picture { mask: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent), linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent); mask-composite: intersect; }
 .picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+.picture.can-enter { cursor: zoom-in; }
 .picture.can-open { cursor: pointer; }
-.picture .faded { opacity: .3; }
+.picture .faded { opacity: .22; }
 
-.picture .work { fill: var(--far); stroke: var(--sheet); stroke-width: 1.5; }
-.picture .work.recent { fill: var(--muted); }
+/*
+ * Each project has its own hue (grounds.js). All that stands on its island takes a little of it, and stays exactly as
+ * light or dark as the grey it had, because that says how close work is.
+ */
+.picture .work { fill: light-dark(oklch(61% .035 var(--hue)), oklch(56% .035 var(--hue))); stroke: var(--sheet); stroke-width: 1.5; }
+.picture .work.recent { fill: light-dark(oklch(48% .04 var(--hue)), oklch(73% .035 var(--hue))); }
 .picture .work.active { fill: var(--ink); }
-.picture .work.shown { stroke: var(--ink); stroke-width: 2.6; }
+.picture:has(.island) .work { stroke: var(--ground); }
+.picture .work.shown { stroke: var(--ink); stroke-width: 2.4; }
 
-.island { fill: var(--quiet); stroke: var(--quiet); stroke-linejoin: round; }
-.island.shown { fill: var(--hover); stroke: var(--hover); }
-.tie { stroke: var(--line-2); }
-.tie.across { stroke-dasharray: 4 3; }
+.island, .picture:has(.island) :is(.work, .name) { --ground: light-dark(oklch(96.3% .018 var(--hue)), oklch(24.5% .022 var(--hue))); }
+.island { fill: var(--ground); stroke: var(--ground); }
+.coast { fill: none; stroke: light-dark(oklch(89% .04 var(--hue)), oklch(35% .04 var(--hue))); }
+.land path { stroke-linejoin: round; stroke-linecap: round; } /* the cap is all there is of an island with one dot */
+.land.shown .island { --ground: light-dark(oklch(94.5% .028 var(--hue)), oklch(27.5% .032 var(--hue))); }
+.tie { stroke: light-dark(oklch(83% .035 var(--hue, 0)), oklch(42% .035 var(--hue, 0))); stroke-linecap: round; }
+.tie:is(.across, :not([style])) { stroke: var(--line-2); }
+.tie.across { stroke-dasharray: 1 5; }
+.tie.slight { stroke-opacity: .45; }
 .tie.near { stroke: var(--ink); }
 
 /* A name has an edge of the ground it stands on, so that a line under it does not cross it out. */
 .picture .name { fill: var(--muted); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
-.picture:has(.island) .name { stroke: var(--quiet); }
+.picture:has(.island) .name { stroke: var(--ground, var(--sheet)); }
+.picture .name.fresh { animation: tell 150ms ease-out; }
+@keyframes tell { from { opacity: 0; } }
 .picture .name.recent { fill: var(--past); }
 .picture .name:is(.active, .close) { fill: var(--ink); }
-.picture .project { text-decoration: none; }
-.picture .project text { fill: var(--ink); font-weight: 600; }
-.picture .project:hover text { text-decoration: underline; text-underline-offset: 3px; }
+.picture .project { cursor: zoom-in; }
+.picture .project text { fill: light-dark(oklch(30% .06 var(--hue)), oklch(94% .02 var(--hue))); }
+.tab { fill: light-dark(oklch(90.5% .045 var(--hue)), oklch(34% .05 var(--hue))); transition: fill var(--quick); }
+.picture .project:hover .tab { fill: light-dark(oklch(86% .06 var(--hue)), oklch(40% .06 var(--hue))); }
+.picture .memories text { fill: var(--muted); text-decoration: underline var(--field); text-underline-offset: 3px; }
+.picture .memories:hover text { fill: var(--ink); text-decoration-color: currentColor; }
+
+/* The map can be higher than the window, and these always have to be in reach. */
+.lens { position: sticky; bottom: 14px; z-index: 1; margin: 0 14px 6px; display: grid; border: 1px solid var(--line-2); border-radius: 8px; background: var(--sheet); overflow: hidden; }
+.lens[hidden] { display: none; }
+.lens button { display: grid; place-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); }
+.lens button + button { border-top: 1px solid var(--line); }
+.lens button:hover:not(:disabled) { background: var(--hover); }
+.lens button:disabled { background: none; color: var(--field); }
+.lens button:focus-visible { outline-offset: -2px; }
+.lens .icon { width: 16px; height: 16px; }
+@media (pointer: coarse) { .lens button { width: 42px; height: 42px; } }
 
 .file rect { fill: var(--sheet); stroke: var(--line-2); }
 .file text { fill: var(--ink); }
@@ -51,7 +82,8 @@
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 
 @media (max-width: 820px) {
-  .map { padding: 16px 16px 13px; }
+  .map { --side: 16px; }
+  .lens { bottom: 72px; }
   .map > header .search { flex: 1 1 200px; }
 }
 @media (prefers-reduced-motion: reduce) { .picture .agent .wave { display: none; } }

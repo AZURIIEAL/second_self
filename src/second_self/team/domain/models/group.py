@@ -13,3 +13,4 @@ class Group:
     rule: Rule = Rule.ITSELF
     a_day: int = 30  # questions of one person that are answered in a day
     longest: int = 120  # seconds for one answer
+    shares_chats: bool = False  # may they read what was said, and not only see what there is?

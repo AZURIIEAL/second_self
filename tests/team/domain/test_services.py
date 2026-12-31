@@ -20,6 +20,14 @@ class ProjectNamesTest(unittest.TestCase):
         self.assertEqual(names, {"web": "d:/web", "a/app": "d:/a/app", "d:/b/app": "d:/b/app", "c/b/app": "d:/c/b/app"})
         self.assertEqual(names_of(["d:/app", "d:/app"]), {"app": "d:/app"})
 
+    def test_the_name_of_the_account_is_not_told(self) -> None:
+        home = "c:/users/samsmith"
+        projects = [home, f"{home}/notes", "d:/notes", f"{home}/cv", f"{home}ers/x"]
+        names = names_of(projects, home)
+        self.assertEqual(list(names.values()).count(home), 1)
+        self.assertEqual(set(names), {"home folder", "home folder/notes", "d:/notes", "cv", "x"})
+        self.assertEqual(find_project("Home folder", projects, home), home)
+
     def test_a_name_is_found_however_it_is_written_but_never_by_a_part(self) -> None:
         projects = ["d:/work/shop-app", "d:/a/api", "d:/b/api"]
         self.assertEqual(find_project(" Shop-App/", projects), "d:/work/shop-app")

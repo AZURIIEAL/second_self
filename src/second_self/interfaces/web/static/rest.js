@@ -26,7 +26,7 @@ export function rest(map, readOpen) {
         part("Still warm", warm.map((thread) => workRow(thread, map))),
         own.length > 0 && el("section", {}, el("h2", {}, "Committed by you"), el("p", { class: "hint" }, "While no agent was at work there."),
           el("ul", { class: "own" }, ...own.map(({ subject, project, at }) => el("li", {}, el("p", {}, subject), el("p", { class: "meta" }, `${projectName(project)}, ${ago(at)}`))))),
-        part("Files you come back to", [...state.tied.files].sort(mostUsed).slice(0, FILES).map(fileRow)));
+        part("Files you come back to", [...state.tied.files].sort(mostUsed).slice(0, FILES).map((file) => fileRow(file, map.whose))));
     },
   };
 }

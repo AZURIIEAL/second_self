@@ -8,7 +8,7 @@ import time
 import webbrowser
 from collections.abc import Collection, Iterator, Sequence
 from contextlib import AbstractContextManager, closing, contextmanager, suppress
-from functools import partial
+from functools import cache, lru_cache, partial
 from pathlib import Path
 from platform import node
 
@@ -65,6 +65,7 @@ from second_self.memory.application.use_cases.remember_project import RememberPr
 from second_self.memory.application.use_cases.search_memory import SearchMemory
 from second_self.team.application.incoming_post import IncomingPost
 from second_self.team.application.newcomers import Newcomers
+from second_self.team.application.open_work import OpenWork
 from second_self.team.application.own_greeting import OwnGreeting
 from second_self.team.application.post_office import PostOffice
 from second_self.team.application.shared_projects import SharedProjects
@@ -81,10 +82,14 @@ from second_self.team.application.use_cases.judge_member import JudgeMember
 from second_self.team.application.use_cases.keep_in_touch import KeepInTouch
 from second_self.team.application.use_cases.leave_group import LeaveGroup
 from second_self.team.application.use_cases.lock_project import LockProject
+from second_self.team.application.use_cases.look_at_colleague import LookAtColleague
+from second_self.team.application.use_cases.preview_work import PreviewWork
 from second_self.team.application.use_cases.read_log import ReadLog
 from second_self.team.application.use_cases.receive_greeting import ReceiveGreeting
 from second_self.team.application.use_cases.see_colleagues import SeeColleagues
 from second_self.team.application.use_cases.see_team import SeeTeam
+from second_self.team.application.use_cases.share_chats import ShareChats
+from second_self.team.application.use_cases.show_work import ShowWork
 from second_self.team.application.use_cases.start_group import StartGroup
 from second_self.team.application.use_cases.stop_answer import StopAnswer
 from second_self.team.application.use_cases.tidy_up import TidyUp
@@ -92,16 +97,20 @@ from second_self.team.application.use_cases.welcome_newcomer import WelcomeNewco
 from second_self.team.domain.ports.answerer import Answerer
 from second_self.team.infrastructure.claude_code.account import account_address
 from second_self.team.infrastructure.claude_code.claude_answerer import ClaudeAnswerer
+from second_self.team.infrastructure.discretion import discreet
 from second_self.team.infrastructure.network.addresses import listening_address, own_address
 from second_self.team.infrastructure.network.colleagues import NetworkColleagues
 from second_self.team.infrastructure.network.secure_line import receive
+from second_self.team.infrastructure.network.showing import NetworkShowing
 from second_self.team.infrastructure.sqlite.access_repository import SqliteAccessRepository
 from second_self.team.infrastructure.sqlite.group_repository import SqliteGroupRepository
 from second_self.team.infrastructure.sqlite.invitation_repository import SqliteInvitationRepository
 from second_self.team.infrastructure.sqlite.log import SqliteLog
 from second_self.team.infrastructure.sqlite.member_repository import SqliteMemberRepository
 from second_self.team.infrastructure.sqlite.post_box import SqlitePostBox
+from second_self.team.infrastructure.sqlite.visit_repository import SqliteVisitRepository
 from second_self.team.infrastructure.throwaway_folders import ThrowawayFolders, is_throwaway
+from second_self.work.application.kept_picture import KeptPicture
 from second_self.work.application.picture_reader import PictureReader
 from second_self.work.application.use_cases.catch_up import CatchUp
 from second_self.work.application.use_cases.copy_project import CopyProject
@@ -114,6 +123,7 @@ from second_self.work.application.use_cases.merge_threads import MergeThreads
 from second_self.work.application.use_cases.move_message import MoveMessage
 from second_self.work.application.use_cases.notice_saves import NoticeSaves
 from second_self.work.application.use_cases.pin_thread import PinThread
+from second_self.work.application.use_cases.read_part import ReadPart
 from second_self.work.application.use_cases.read_project import ReadProject
 from second_self.work.application.use_cases.read_threads import ReadThreads
 from second_self.work.application.use_cases.relocate_project import RelocateProject
@@ -130,6 +140,7 @@ from second_self.work.application.use_cases.settle_question import SettleQuestio
 from second_self.work.application.use_cases.show_thread import ShowThread
 from second_self.work.application.use_cases.sync_history import SyncHistory
 from second_self.work.application.work_actions import WorkActions
+from second_self.work.domain.services.paths import normalise_path
 from second_self.work.infrastructure.claude_code.history_reader import ClaudeCodeHistory
 from second_self.work.infrastructure.claude_code.running_agents import ClaudeCodeAgents
 from second_self.work.infrastructure.git.command import ask_git
@@ -166,7 +177,7 @@ def open_work(history: Path | None = None) -> Iterator[WorkActions]:
         yield following(database, history)
 
 
-def following(database: sqlite3.Connection, history: Path | None = None) -> WorkActions:
+def following(database: sqlite3.Connection, history: Path | None = None, kept: KeptPicture | None = None) -> WorkActions:
     """`history` is where Claude Code keeps its sessions, if that is not the usual place."""
     history = history or usual_history()
     turns = SqliteTurnRepository(database)
@@ -176,7 +187,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
     revisits = SqliteRevisitRepository(database)
     saves = SqliteSavePointRepository(database)
     settled = SqliteSettledRepository(database)
-    pictures = PictureReader(turns, corrections, marks, moves, revisits, saves)
+    pictures = PictureReader(turns, corrections, marks, moves, revisits, saves, kept)
     watcher = ClaudeCodeAgents(Path.home() / ".claude" / "sessions", history, ignore=is_throwaway)
     trees = GitWorkingTrees()
     sync = SyncHistory(ClaudeCodeHistory(history, SqliteBookmarks(database)), turns)
@@ -195,6 +206,7 @@ def following(database: sqlite3.Connection, history: Path | None = None) -> Work
         list_threads=ListThreads(pictures),
         read_threads=ReadThreads(pictures),
         read_project=ReadProject(pictures),
+        read_part=ReadPart(pictures),
         show=ShowThread(pictures),
         pin=PinThread(pictures, marks),
         rename=RenameThread(pictures, marks),
@@ -263,15 +275,17 @@ def with_others(
     clock, clean, scratch = time.time, redact_and_count, ThrowawayFolders()
     group, members = SqliteGroupRepository(database), SqliteMemberRepository(database)
     invitations, box, log = SqliteInvitationRepository(database), SqlitePostBox(database), SqliteLog(database)
-    projects = SharedProjects(SqliteAccessRepository(database), work.list_projects, work.find_today)
+    projects = SharedProjects(SqliteAccessRepository(database), work.list_projects, work.find_today, normalise_path(str(Path.home())))
+    visits = SqliteVisitRepository(database)
+    open_work = OpenWork(projects, work.sync, work.read_part, work.see_agents, told_discreetly)
     greeting, post = OwnGreeting(projects, node()), PostOffice(box, log, projects)
     newcomers, colleagues = Newcomers(members, clock), NetworkColleagues()
     incoming = IncomingPost(members, newcomers, log, clean, clock)
     keep_in_touch = KeepInTouch(group, members, greeting, colleagues, incoming, clock)
     answerer = answerer or ClaudeAnswerer(find_claude, partial(fresh_environment, os.environ), own_addresses)
     return TeamActions(
-        see=SeeTeam(group, members, invitations, projects, log, clock, _own_name),
-        read_log=ReadLog(log),
+        see=SeeTeam(group, members, invitations, projects, log, visits, clock, _own_name),
+        read_log=ReadLog(log, clock),
         lock=LockProject(projects, log, under_way, clock),
         start=StartGroup(group, log, clock, port),
         join=JoinGroup(group, newcomers, greeting, colleagues, log, clock, port),
@@ -279,6 +293,9 @@ def with_others(
         invite=InviteSomebody(group, invitations, log, clock, own_address),
         judge=JudgeMember(members, box, colleagues, log, under_way, clock),
         rules=ChangeRules(group, log, under_way, clock),
+        share_chats=ShareChats(group, log, clock),
+        preview=PreviewWork(group, open_work),
+        look=LookAtColleague(members, NetworkShowing()),
         stop=StopAnswer(under_way),
         decide=DecideAnswer(group, members, log, post, clean),
         colleagues=SeeColleagues(group, members, log, keep_in_touch, clock),
@@ -290,6 +307,7 @@ def with_others(
             group, members, projects, log, under_way, memory.remember_project, work.copy, scratch, answerer,
             clean, clock,
         ),
+        show=ShowWork(group, members, visits, open_work, clock),
         keep_in_touch=keep_in_touch,
         tidy_up=TidyUp(log, under_way, scratch, clock),
     )  # fmt: skip
@@ -297,11 +315,15 @@ def with_others(
 
 @contextmanager
 def open_team(
-    under_way: UnderWay, history: Path | None = None, port: int = 0, answerer: Answerer | None = None
+    under_way: UnderWay,
+    history: Path | None = None,
+    port: int = 0,
+    answerer: Answerer | None = None,
+    kept: KeptPicture | None = None,
 ) -> Iterator[TeamActions]:
     """With a connection of its own, so that one that takes long keeps nobody waiting."""
     with closing(connect(database_file())) as database:
-        work = following(database, history)
+        work = following(database, history, kept)
         yield with_others(database, work, remembering(work), under_way, port, answerer)
 
 
@@ -312,6 +334,17 @@ def _own_name() -> str:
 def own_addresses() -> Collection[str]:
     in_git = (ask_git(Path.home(), "config", "--global", "user.email") or "").strip()
     return {in_git, account_address(Path.home() / ".claude.json")}
+
+
+@lru_cache(maxsize=10_000)  # somebody who looks around gets the same names again every few seconds
+def told_discreetly(text: str, hidden: frozenset[str]) -> str:
+    return discreet(text, hidden, known_addresses)
+
+
+@cache
+def known_addresses() -> Collection[str]:
+    """Somebody who looks around asks again and again, and the addresses hardly ever change."""
+    return own_addresses()
 
 
 def agent_server(memory: MemoryActions, character: CharacterActions, team: TeamActions) -> McpServer:
@@ -331,10 +364,10 @@ def agent_server(memory: MemoryActions, character: CharacterActions, team: TeamA
 
 def show_page(api: Api, chats: ConversationActions, history: Path | None, port: int, team_port: int, quietly: bool) -> None:
     """Serve the page until it is stopped."""
-    file, under_way = data_folder() / "page-key.json", UnderWay()
+    file, under_way, kept = data_folder() / "page-key.json", UnderWay(), KeptPicture()
 
     def team() -> AbstractContextManager[TeamActions]:
-        return open_team(under_way, history, team_port)
+        return open_team(under_way, history, team_port, kept=kept)
 
     doorkeeper = Doorkeeper(team, lambda door_port: Door(listening_address(), door_port, receive, team))
     try:

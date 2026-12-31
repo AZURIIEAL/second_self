@@ -29,7 +29,6 @@ from second_self.team.domain.ports.log import Log
 from second_self.team.domain.ports.member_repository import MemberRepository
 from second_self.team.domain.ports.scratch import Scratch
 from second_self.team.domain.services.calling_names import plain_name
-from second_self.team.domain.services.project_names import find_project, names_of
 from second_self.work.application.errors import NoSuchBranch, WorkError
 from second_self.work.application.use_cases.copy_project import CopyProject
 
@@ -88,18 +87,18 @@ class AnswerQuestion:
             direction=Direction.IN,
             member=person.id,
             person=person.name,
-            project=find_project(asked.project, self._projects.all()) or plain_name(asked.project, 80),
+            project=self._projects.find(asked.project, only_open=False) or plain_name(asked.project, 80),
             text=self._clean(asked.question[:_LONGEST])[0],
             branch=plain_name(asked.branch, 200),
             theirs=plain_name(asked.id),
         )
-        project = find_project(asked.project, self._projects.open())
+        project = self._projects.find(asked.project)
         why = self._refusal(group, person, project, question.project, now)
         effort = self._under_way.begin(question.id, person.id, project) if project and not why else None
         if project and effort:
-            self._work(question, group, project, names_of(self._projects.open()), effort)
+            self._work(question, group, project, self._projects.named(), effort)
         else:
-            names = names_of(self._projects.open()) if why in (Refusal.LOCKED, Refusal.UNKNOWN) else {}
+            names = self._projects.named() if why in (Refusal.LOCKED, Refusal.UNKNOWN) else {}
             question.refuse(why or Refusal.BUSY, told(why or Refusal.BUSY, group, plain_name(asked.project, 80), list(names)))
             self._log.keep(question)
         return told_about(question)

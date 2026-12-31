@@ -164,7 +164,7 @@ The developer chose the look themselves: Impeccable's world "Digital design cano
 
 ## Colors
 
-Greys without any warm or cool tint, one lime, and red for trouble. The front matter holds the colours by day. By night every token has its own value, chosen on the same scale and not inverted: `static/tokens.css` gives both with `light-dark()`.
+Greys without any warm or cool tint, one lime, and red for trouble. Only the islands on the map have a colour each, pale on the ground and a little fuller on the tab with the name. What stands on one takes a trace of it. The front matter holds the colours by day. By night every token has its own value, chosen on the same scale and not inverted: `static/tokens.css` gives both with `light-dark()`.
 
 | Token | Day | Night | What it is for |
 | --- | --- | --- | --- |
@@ -196,6 +196,8 @@ Greys without any warm or cool tint, one lime, and red for trouble. The front ma
 
 **The Ring Rule.** Lime means an agent. It turns where one is at work, and stands still on a button that starts one. It is never a text colour, a background or a decoration.
 
+**The Ground Rule.** A pale colour says where one project ends and the next begins, and nothing else. Only islands on the map have one, with what belongs to them: the coast, the tab with the name, and a trace of it in dots and lines. A dot stays exactly as light or dark as its grey would be, so the Distance Rule holds. Names of work stay ink or grey. The colour is never as strong as a mark, and never red or lime.
+
 **The Solid Rule.** Solid black is yours to do or yours to say. One main button in each area.
 
 ## Typography
@@ -214,7 +216,7 @@ Figtree is a tight geometric sans. It stands in for Satoshi, which the world nam
 - **Control** (500, 14px): buttons, lists to pick from, steps.
 - **Detail** (400, 13px): project, date, count.
 - **Caption** (400, 11.5px): only the page names under their icons.
-- On the map: 13.5px for projects, 14px for active work and for what is around you, 12.5px for the rest, 16px for the work in the middle, and 11.5px for the file on a line.
+- On the map: 14px at 650 on a tab for projects, 14px for active work and for what is around you, 12.5px for the rest, 16px for the work in the middle, and 11.5px for the file on a line.
 - **Code** (400, 13px): without joined signs, so that `!=` stays two signs.
 
 ### Named Rules
@@ -279,17 +281,30 @@ A darker edge than any button, so you see where you can type. Focus makes the ed
 
 Whether others may ask about a project. The same lock is beside the name of a project on the map and in a row under Team. An open one is a line, a closed one is filled, and the word stands beside it ("Open", "Only you") or in the tip. On the map an open lock shows while you point at the project, and always where there is no pointer. A closed one always shows.
 
+### The switch (`.switch`)
+
+For something that is on or off for the whole group, and there is only one: "Others can read my chats". The word (On, Off) and the side the knob is on say how it stands, and solid ink fills it when it is on. Under it stands what that means right now, with numbers.
+
+### The work of somebody else (`.person`)
+
+The same map, lists and chats as your own, so there is nothing new to learn. What tells them apart: a way back to Team above the name, the name as the title, two tabs (Map, Chats), and nothing that changes anything. No locks are drawn there. Where there is nothing to see, one framed sheet says why and what would change it.
+
 ### The log (`.log`)
 
 One line for each thing that happened, the latest at the top, under the name of its day. A question has its mark, who asked about what, the question in ink, and how it ended in a word. It unfolds in place to the answer. What needs you has the solid disc with an exclamation mark, as everywhere. What you type in a line stays there while the page keeps reading.
+
+A visit is one line too, with an eye: who looked, and unfolded, the chats they opened.
 
 A person who is online has a filled dot in ink, and one who is not has an empty ring. It is no agent, so it is never lime.
 
 ### The map
 
-Every project is an island: a flat patch of `--quiet` with its name above it. Every piece of work is a dot. It is bigger the more was said, and greys with distance. A lime ring is an agent at work, an ink ring is an agent that waits for you.
+Every project is an island: a flat patch in a pale colour of its own, with a soft coast around it and its name on a tab above it. Every piece of work is a dot. It is bigger the more was said, and greys with distance. A lime ring is an agent at work, an ink ring is an agent that waits for you.
 
-- **A line** means that two pieces of work used the same files. It is dashed where it goes from one project to another, and turns to ink for what you point at or stand in front of.
+- **The colour** of an island is one of eight hues (`grounds.js`), all equally light: `oklch(96.3% .018 …)` by day and `oklch(24.5% .022 …)` by night, a little stronger while you point at its name. The coast is one thin line, `oklch(89% .04 …)` and `oklch(35% .04 …)`, and it is round, never a polygon (`coast.js`). A new project gets the hue least like those around it, and then keeps it: the browser remembers it. With more than eight projects a hue comes back further away, so the name always says which project it is.
+- **The tab** has the hue of its island, fuller: `oklch(90.5% .045 …)` by day and `oklch(34% .05 …)` by night. It is what makes the name of a project stand out from the names of work, which are as big. Pressing it brings you closer. The lock stands beside it, and once you are close, the way to the memories of that project does too. When the coast is out of sight, the tab stays at the edge of the map.
+- **Coming closer** (`camera.js`): click an island, turn the wheel, use two fingers, the buttons in the corner, or `+`, `-` and `0`. What you point at stays under the pointer. The distances grow and the dots only a little, so there is room for names: from 1.5 times on, old work tells its name too. Drag to move. Escape, or the third button, shows all of it again. The wheel still scrolls the page when you see all of the map and turn it down.
+- **A line** means that two pieces of work used the same files. It is dotted where it goes from one project to another, runs under the islands there, and turns to ink for what you point at or stand in front of. From afar only the strongest are drawn, just enough to see what hangs together (`backbone.js`). From twice as close on all are there, the weaker ones paler.
 - **In front of something**: the work or the file you clicked goes to the middle, and what belongs to it stands around it, the closest at the top. The dots walk there (380ms), so that you do not lose sight of them. Back, All work and Escape lead out again.
 - **Names** are written where they cover nothing. What is near comes first, and the rest shows its name when you point at it. Only work with an agent always has its name.
 - **Beside it** is a list that scrolls by itself: what needs you, or what is known about the work you clicked. Everything on the map can be reached there or by the search, without a pointer.
@@ -308,7 +323,7 @@ Every project is an island: a flat patch of `--quiet` with its name above it. Ev
 
 - **Don't** use lime for text, for a logo or for decoration.
 - **Do** keep the logo as it is, orange dots included. The developer asked for it. It is the only orange on the page.
-- **Don't** add a second accent. Red is for trouble, and olive and brick are for diffs.
+- **Don't** add a second accent. Red is for trouble, olive and brick are for diffs, and the pale colours stay on the islands.
 - **Don't** put a card in a card. Use a hairline.
 - **Don't** animate anything in when a page opens or while an answer is written.
 - **Don't** put slogans, invented numbers or praise on the page.

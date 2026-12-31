@@ -17,8 +17,8 @@ from second_self.interfaces.web.team_api import TeamApi
 from second_self.team.infrastructure.network.secure_line import receive
 from second_self.work.infrastructure.sqlite.database import connect
 from tests.conversation.fakes import FakeAssistant
-from tests.team.computer import HERE, Computer, on_this_computer
-from tests.work.samples import login, turn
+from tests.team.computer import HERE, Computer, join, on_this_computer, start_group
+from tests.work.samples import LOGIN, login, turn
 
 KEY = "the-key"
 
@@ -111,6 +111,33 @@ class TeamApiTest(unittest.TestCase):
         self.assertEqual(self.change("team/leave")[0], 200)
         self.assertIsNone(self.see()["group"])
 
+    def test_looking_at_each_other(self) -> None:
+        self.assertEqual(self.visit(self.page, "GET", "/api/team/look?person=me")[0], 400)  # not in a group
+        start_group(self.abe)
+        join(self.abe, self.sam, "Sam")
+        there, abe = self.page_of(self.sam), self.sam.id_of("Abe")
+        self.assertEqual(self.change("lock", project="d:/cv", locked=True)[0], 200)
+        seen = self.see(f"team/look?person={abe}", there)
+        shown = seen["map"]
+        assert isinstance(shown, dict)
+        self.assertEqual([work["project"] for work in shown["works"]], ["app"])
+        self.assertEqual(self.first(self.see(), "people")["looking"], "map")
+        self.assertEqual(self.see("team/look?person=me"), seen)
+        self.assertIsNone(self.see(f"team/look?person=me&known={shown['mark']}")["map"])
+        for path in (f"team/chat?person={abe}&work=t1", f"team/search?person={abe}&words=login"):
+            self.assertEqual(self.visit(there, "GET", f"/api/{path}"), (400, {"error": "Abe does not share chats."}))
+        self.assertEqual(self.change("team/chats", shared=True)[0], 200)
+        group = self.see()["group"]
+        assert isinstance(group, dict)
+        self.assertTrue(group["shares_chats"])
+        self.assertEqual(self.first(self.see(f"team/chat?person={abe}&work=t1", there), "messages")["outcome"], "Login session cookie fixed")
+        self.assertEqual(self.see(f"team/search?person={abe}&words=login", there), {"works": ["t1"]})
+        self.assertEqual(self.see("team/chat?person=me&work=t1")["work"], self.see(f"team/chat?person={abe}&work=t1", there)["work"])
+        self.see(f"team/look?person={abe}&reading=yes", there)
+        self.assertEqual(self.first(self.see(), "people")["looking"], "chat")
+        looked = self.first(self.see("log?words=twice"), "lines")
+        self.assertEqual((looked["kind"], looked["looked"], looked["state"]), ("looked", [f"{LOGIN}, in app"], "working"))
+
     def test_a_lock_is_given_and_taken_and_written_down(self) -> None:
         self.assertEqual(self.change("lock", project="d:/cv", locked=True)[0], 200)
         self.assertEqual(self.locked(), ["d:/cv"])
@@ -132,6 +159,8 @@ class TeamApiTest(unittest.TestCase):
             ("team/send", {"id": "gone", "text": "x"}),
             ("team/remove", {"id": "gone"}),
             ("team/rule", {"rule": "all"}),
+            ("team/chats", {"shared": "yes"}),
+            ("team/chats", {"shared": True}),
         ]
         for what, given in wrong:
             with self.subTest(what, **given):

@@ -11,10 +11,14 @@ from second_self.team.application.use_cases.judge_member import JudgeMember
 from second_self.team.application.use_cases.keep_in_touch import KeepInTouch
 from second_self.team.application.use_cases.leave_group import LeaveGroup
 from second_self.team.application.use_cases.lock_project import LockProject
+from second_self.team.application.use_cases.look_at_colleague import LookAtColleague
+from second_self.team.application.use_cases.preview_work import PreviewWork
 from second_self.team.application.use_cases.read_log import ReadLog
 from second_self.team.application.use_cases.receive_greeting import ReceiveGreeting
 from second_self.team.application.use_cases.see_colleagues import SeeColleagues
 from second_self.team.application.use_cases.see_team import SeeTeam
+from second_self.team.application.use_cases.share_chats import ShareChats
+from second_self.team.application.use_cases.show_work import ShowWork
 from second_self.team.application.use_cases.start_group import StartGroup
 from second_self.team.application.use_cases.stop_answer import StopAnswer
 from second_self.team.application.use_cases.tidy_up import TidyUp
@@ -35,6 +39,9 @@ class TeamActions:
     invite: InviteSomebody
     judge: JudgeMember
     rules: ChangeRules
+    share_chats: ShareChats
+    preview: PreviewWork
+    look: LookAtColleague
     stop: StopAnswer
     decide: DecideAnswer
     # for the agents of the developer
@@ -45,6 +52,7 @@ class TeamActions:
     welcome: WelcomeNewcomer
     greeting: ReceiveGreeting
     answer: AnswerQuestion
+    show: ShowWork
     # by itself
     keep_in_touch: KeepInTouch
     tidy_up: TidyUp

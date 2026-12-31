@@ -141,6 +141,28 @@ export interface Person {
   projects: string[];
   rule: "itself" | "ask" | "off";
   asked: number;
+  /** What of yours they look at, at this moment. */
+  looking: "" | "map" | "chat";
+}
+
+/** Work of somebody else, as they show it. */
+export type ShownWork = Omit<ThreadSummary, "warmth" | "pinned">;
+
+export interface ShownAgent extends Pick<AgentAtWork, "project" | "working" | "since" | "asked" | "doing" | "helpers"> {
+  work: string | null;
+  work_name: string;
+}
+
+export interface ShownChat {
+  work: ShownWork;
+  messages: Omit<Exchange, "session" | "is_work">[];
+}
+
+/** What somebody shows of their work. The map is left out while it is still the one with the same mark. */
+export interface Sight {
+  chats: boolean;
+  agents: ShownAgent[];
+  map: { mark: string; works: ShownWork[]; ties: WorkTie[]; files: { path: string; works: string[] }[] } | null;
 }
 
 /** A question between two agents, or something else that happened. */
@@ -180,7 +202,7 @@ export interface SharedProject {
 }
 
 export interface Team {
-  group: { name: string; me: string; port: number; rule: Person["rule"]; a_day: number; longest: number } | null;
+  group: { name: string; me: string; port: number; rule: Person["rule"]; a_day: number; longest: number; shares_chats: boolean } | null;
   people: Person[];
   invitation: { code: string; until: number; address: string } | null;
   projects: SharedProject[];

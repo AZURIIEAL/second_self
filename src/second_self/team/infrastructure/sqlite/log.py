@@ -8,8 +8,10 @@ from second_self.team.domain.models.ids import MemberId, QuestionId
 from second_self.team.domain.models.log_part import LogPart
 from second_self.team.domain.models.log_search import LogSearch
 from second_self.team.domain.models.question import Question
+from second_self.team.domain.models.visit import Visit
 from second_self.team.domain.ports.log import Log
 from second_self.team.infrastructure.sqlite.question_row import COLUMNS, question_of, row_of
+from second_self.team.infrastructure.sqlite.visit_repository import VISITS, visit_of
 
 _NEEDS: Final = "direction = 'in' AND state IN ('unsure', 'prepared')"
 _PARTS: Final = {LogPart.IN: "direction = 'in'", LogPart.OUT: "direction = 'out'", LogPart.NEEDS: _NEEDS}
@@ -44,8 +46,8 @@ class SqliteLog(Log):
     def find_from(self, member: MemberId, theirs: str) -> Question | None:
         return next(iter(self._questions("direction = 'in' AND member = ? AND theirs = ?", member, theirs)), None)
 
-    def lines(self, search: LogSearch) -> Sequence[Question | Happening]:
-        found: list[Question | Happening] = []
+    def lines(self, search: LogSearch) -> Sequence[Question | Happening | Visit]:
+        found: list[Question | Happening | Visit] = []
         where, given = _wanted(search, ("text", "answer", "person", "project", "correction"))
         found += self._questions(f"{where} AND {_PARTS.get(search.part, 'TRUE')}", *given, limit=search.limit)
         if search.part is LogPart.ALL:
@@ -55,6 +57,9 @@ class SqliteLog(Log):
                 (*given, search.limit),
             )
             found += [Happening(at, HappeningKind(kind), person, project, detail) for at, kind, person, project, detail in rows]
+            where, given = _wanted(search, ("person", "chats"))
+            visits = self._db.execute(f"SELECT * FROM ({VISITS}) WHERE {where} ORDER BY at DESC, id LIMIT ?", (*given, search.limit))
+            found += map(visit_of, visits)
         return sorted(found, key=lambda entry: -entry.at)[: search.limit]
 
     def unfinished(self) -> list[Question]:

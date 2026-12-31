@@ -4,7 +4,8 @@ import { svg } from "./dom.js";
 
 /** @typedef {import("./islands.js").Box} Box */
 /** @typedef {"right" | "left" | "below" | "above" | "above left" | "above right" | "below left" | "below right"} Side */
-/** @typedef {{ size: number, weight: number, most: number, sides: Side[], always?: boolean, name?: string }} Style `most`: the greatest width; `always`: even if it covers something */
+/** @typedef {{ size: number, weight: number, most: number, sides: Side[], always?: boolean, shorter?: boolean, name?: string }} Style `most`: the greatest width; `always`: even if it covers something; `shorter`: rather cut than left out */
+/** @typedef {{ of: string, said: string, x: number, y: number, box: Box, style: Style }} Label `of`: whose name it is; `x` and `y`: from the middle of its dot */
 
 const SHORTER = [1, 0.75, 0.55];
 const pen = document.createElement("canvas").getContext("2d");
@@ -44,18 +45,19 @@ export class Labels {
   constructor(width, height, taken) {
     this.page = { width, height };
     this.taken = taken;
-    /** @type {SVGTextElement[]} */
+    /** @type {Label[]} */
     this.written = [];
   }
 
-  /** @param {string} text @param {{ x: number, y: number }} at @param {number} gap from the middle of the dot @param {Style} style */
-  write(text, at, gap, { size, weight, most, sides, always, name = "" }) {
+  /** @param {string} of @param {string} text @param {{ x: number, y: number }} at @param {number} gap from the middle of the dot @param {Style} style */
+  write(of, text, at, gap, style) {
+    const { size, weight, most, sides, always, shorter } = style;
     // What has to be written is rather cut shorter than put on top of something.
-    const tries = (always ? SHORTER : [1]).map((share) => this.spotsFor(shortened(text, most * share, size, weight), at, gap, size, weight, sides));
+    const tries = (always || shorter ? SHORTER : [1]).map((share) => this.spotsFor(shortened(text, most * share, size, weight), at, gap, size, weight, sides));
     const best = tries.flat().sort((a, b) => a.hides - b.hides)[0];
     if (!best || (best.hides > 0 && !always)) return;
     this.taken.push(best.box);
-    this.written.push(svg("text", { x: best.x, y: best.y, class: `name ${name}`, "font-size": size, "font-weight": weight }, best.said));
+    this.written.push({ of, said: best.said, x: best.x - at.x, y: best.y - at.y, box: best.box, style });
   }
 
   /** @param {string} said @param {{ x: number, y: number }} at @param {number} gap @param {number} size @param {number} weight @param {Side[]} sides */
@@ -74,4 +76,9 @@ export class Labels {
       return fits ? [{ said, x, y, box, hides: this.taken.reduce((sum, other) => sum + shared(box, other), 0) }] : [];
     });
   }
+}
+
+/** @param {Label} label @param {{ x: number, y: number }} at its dot @param {string} [more] what else is true of it */
+export function labelMark({ said, x, y, style: { size, weight, name = "" } }, at, more = "") {
+  return svg("text", { x: at.x + x, y: at.y + y, class: `name ${name} ${more}`, "font-size": size, "font-weight": weight }, said);
 }

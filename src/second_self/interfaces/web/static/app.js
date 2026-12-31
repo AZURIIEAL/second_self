@@ -4,7 +4,9 @@ import { chatView } from "./chat.js";
 import { developerView } from "./developer.js";
 import { el, icon, say } from "./dom.js";
 import { memoriesView } from "./memories.js";
+import { NOTHING } from "./nothing.js";
 import { nowView } from "./now.js";
+import { personView } from "./person.js";
 import { isAtWork } from "./questions.js";
 import { Refused, ask } from "./server.js";
 import { agentMark } from "./states.js";
@@ -27,7 +29,7 @@ document.querySelector(".pages")?.append(...links);
 document.querySelector(".local")?.prepend(icon("lock"));
 
 /** @type {State} */
-let state = { work: { current: null, threads: [] }, tied: { ties: [], files: [] }, sessions: [], agents: [], chats: [], open: { ends: [], own_commits: [] }, team: { group: null, people: [], invitation: null, projects: [], busy: [], waiting: 0, suggested_name: "", problem: "" } };
+let state = NOTHING;
 let known = false;
 let lost = false;
 /** @type {View | null} */
@@ -59,7 +61,7 @@ function signalTeam() {
   }
   const local = /** @type {HTMLElement | null} */ (document.querySelector(".local"));
   if (!local) return;
-  local.title = state.team.group ? "Your memory stays on this computer. What you say in a chat goes to Claude, and your group gets answers about open projects." : "Your memory stays on this computer. Only what you say in a chat goes to Claude.";
+  local.title = state.team.group ? `Your memory is kept on this computer. What you say in a chat goes to Claude, and your group can see your open projects${state.team.group.shares_chats ? " and read your chats there" : ", but not read your chats"}.` : "Your memory stays on this computer. Only what you say in a chat goes to Claude.";
   local.lastElementChild?.replaceChildren(local.title); // the sign alone is left in a narrow window
 }
 
@@ -79,16 +81,18 @@ const readOpen = async () => learn({ open: /** @type {State["open"]} */ (await a
 
 function show() {
   const [path = "", query = ""] = location.hash.replace(/^#\//, "").split("?");
-  const [page = "", id = null] = path.split("/");
+  const [page = "", id = null, ...rest] = path.split("/");
+  const person = page === "team" ? id : null;
+  const screen = person ? `${page}/${person}` : page;
   const given = new URLSearchParams(query);
-  if (page !== shown) {
-    shown = page;
+  if (screen !== shown) {
+    shown = screen;
     view?.leave?.();
-    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : page === "team" ? teamView(readTeam) : page === "chat" ? chatView() : nowView(readOpen, readWork, readTeam);
+    view = page === "memories" ? memoriesView(readWork) : page === "you" ? developerView() : person ? personView(person) : page === "team" ? teamView(readTeam) : page === "chat" ? chatView() : nowView(readOpen, readWork, readTeam);
     main.replaceChildren(view.element);
     if (known) view.update(state);
   }
-  view?.go?.(id, given.get("project") ?? "", given.get("file") ?? "");
+  view?.go?.(person ? rest.join("/") || null : id, given.get("project") ?? "", given.get("file") ?? "");
   for (const [n, link] of links.entries()) link.toggleAttribute("aria-current", PAGES[n]?.[0] === (page || "now"));
 }
 

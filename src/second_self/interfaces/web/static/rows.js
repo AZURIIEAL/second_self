@@ -10,15 +10,15 @@ import { fileAddress, fileName } from "./ties.js";
 /** @param {ThreadSummary} thread @param {MemoryMap} map @param {string} [why] it is in this list */
 export function workRow(thread, map, why) {
   const [on, off] = [() => map.show(thread.id), () => map.show(null)];
-  return el("a", { class: `row ${thread.layer}`, href: `#/now/${thread.id}`, pointerenter: on, pointerleave: off, focus: on, blur: off },
+  return el("a", { class: `row ${thread.layer}`, href: `${map.whose.map}/${thread.id}`, pointerenter: on, pointerleave: off, focus: on, blur: off },
     el("i", { class: `dot ${thread.layer}` }),
     el("span", { class: "name" }, thread.name),
     el("span", { class: "meta" }, why ?? `${projectName(thread.project)}, ${ago(thread.last_at)}${thread.unfinished ? ", not committed" : ""}`));
 }
 
-/** @param {SharedFile} file */
-export function fileRow({ path, threads }) {
-  return el("a", { class: "row", href: fileAddress(path), title: path },
+/** @param {SharedFile} file @param {import("./whose.js").Whose} whose */
+export function fileRow({ path, threads }, whose) {
+  return el("a", { class: "row", href: fileAddress(path, whose), title: path },
     icon("changes"),
     el("span", { class: "name" }, fileName(path)),
     el("span", { class: "meta" }, usedIn(threads.length)));

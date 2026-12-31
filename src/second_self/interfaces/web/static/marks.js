@@ -1,19 +1,25 @@
 /** The marks the map is drawn with. */
 
 import { projectName, svg } from "./dom.js";
-import { SHORE, shore } from "./islands.js";
+import { onGround } from "./grounds.js";
+import { coast } from "./coast.js";
+import { SHORE } from "./islands.js";
 import { widthOf } from "./labels.js";
 import { fileAddress, fileName } from "./ties.js";
 
 /** @typedef {import("./types").ThreadSummary} ThreadSummary */
 /** @typedef {import("./types").WorkTie} WorkTie */
 /** @typedef {import("./islands.js").Place} Place */
-/** @typedef {import("./islands.js").Island} Island */
+/** @typedef {{ project: string, x: number, y: number, open: boolean }} Tab `open`: you are close enough to go into its memories */
 /** @typedef {import("./islands.js").Box} Box */
+/** @typedef {import("./whose.js").Whose} Whose */
 
 const WAVE = 2400; // milliseconds in which the wave of a working agent runs out
-export const HEADING = { size: 13.5, weight: 600 }; // the name of a project
-const LOCK = { gap: 5, scale: 0.72, room: 22 }; // beside that name
+const HEADING = { size: 14, weight: 650 }; // the name of a project
+const TAB = { beside: 11, above: 18, high: 26, rx: 8 }; // the ground that name stands on
+const LOCK = { gap: 6, scale: 0.72, room: 27 }; // beside that tab
+const MORE = { size: 13, weight: 500, gap: 8 }; // the way to its memories, beside the lock
+const MEMORIES = "Memories";
 const BODY = "M6 11h12v9H6Z";
 const OPEN = "M8.5 11V7.4a3.5 3.5 0 0 1 6.7-1.4";
 const SHUT = "M8.5 11V8a3.5 3.5 0 0 1 7 0v3";
@@ -23,9 +29,9 @@ const BIG_PLATE = { size: 15, weight: 600 };
 /** @param {(string | false | undefined)[]} names */
 const classes = (...names) => names.filter(Boolean).join(" ");
 
-/** @param {ThreadSummary} thread @param {Place} place @param {{ faded?: boolean, picked?: boolean, pointed?: boolean }} how */
-export function dotMark(thread, { x, y, r }, { faded, picked, pointed }) {
-  return svg("circle", { cx: x, cy: y, r, class: classes("work", thread.layer, faded && "faded", (picked || pointed) && "shown") });
+/** @param {ThreadSummary} thread @param {Place} place @param {{ faded?: boolean, picked?: boolean, pointed?: boolean, hue: number | undefined }} how */
+export function dotMark(thread, { x, y, r }, { faded, picked, pointed, hue }) {
+  return onGround(svg("circle", { cx: x, cy: y, r, class: classes("work", thread.layer, faded && "faded", (picked || pointed) && "shown") }), hue);
 }
 
 /** The same rings as in the band of agents: turning lime at work, open when it is your turn. @param {Place} place @param {boolean} working */
@@ -38,38 +44,53 @@ export function agentMark({ x, y, r }, working) {
   }));
 }
 
-/** @param {Place} a @param {Place} b @param {number} strength @param {{ near?: boolean, faded?: boolean, across?: boolean }} how `across`: from one project to another */
-export function tieMark(a, b, strength, { near, faded, across }) {
-  return svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: classes("tie", near && "near", faded && "faded", across && "across"), "stroke-width": (near ? 1.3 : 0.9) + Math.min(1.5, strength * 0.16) });
+/** @param {Place} a @param {Place} b @param {number} strength @param {{ near?: boolean, faded?: boolean, across?: boolean, slight?: boolean, hue?: number | undefined }} how `across`: from one project to another; `slight`: there are stronger ones */
+export function tieMark(a, b, strength, { near, faded, across, slight, hue }) {
+  return onGround(svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: classes("tie", near && "near", faded && "faded", across && "across", slight && !near && "slight"), "stroke-width": (near ? 1.4 : 1.1) + Math.min(0.9, strength * 0.1) }), across ? undefined : hue);
 }
 
-/** @param {string} project @param {Place[]} places @param {boolean} pointed */
-export function islandMark(project, places, pointed) {
-  return svg("path", { "data-island": project, class: classes("island", pointed && "shown"), "stroke-width": 2 * SHORE, d: `M${shore(places).map(({ x, y }) => `${x} ${y}`).join("L")}Z` });
+/** @param {string} project @param {Place[]} places @param {boolean} pointed @param {number | undefined} hue @param {number} grown how much bigger it looks from here */
+export function islandMark(project, places, pointed, hue, grown) {
+  const d = coast(places);
+  const wide = 2 * SHORE * grown;
+  return onGround(svg("g", { "data-island": project, class: classes("land", pointed && "shown") },
+    svg("path", { class: "coast", "stroke-width": wide + 2.4, d }), svg("path", { class: "island", "stroke-width": wide, d })), hue);
 }
 
-/** Links in the picture are for the pointer: the lists beside it have them for the keyboard, and Team has the locks. @param {Island} island @param {boolean} locked @param {boolean} near is the pointer on this island? */
-export function islandName({ project, x, y }, locked, near) {
-  const left = x + widthOf(projectName(project), HEADING.size, HEADING.weight) / 2 + LOCK.gap;
-  return svg("g", { "data-island": project },
-    svg("a", { href: `#/memories?project=${encodeURIComponent(project)}`, tabindex: -1, class: "project", "data-project": project }, svg("text", { x, y, "text-anchor": "middle", "font-size": HEADING.size }, projectName(project))),
-    svg("g", { class: classes("lock", locked && "shut", near && "near"), "data-lock": project, transform: `translate(${left} ${y})` },
+/** @param {string} project */
+const tabWidth = (project) => widthOf(projectName(project), HEADING.size, HEADING.weight) + 2 * TAB.beside;
+
+/**
+ * Pressing the tab brings you closer. Once you are, the way to the memories of the project stands beside it. This is
+ * for the pointer: the lists beside the map have the links for the keyboard, and Team has the locks.
+ * @param {Tab} tab @param {{ locked: boolean, near: boolean, hue: number | undefined, whose: Whose }} how `near`: is the pointer on this island?
+ */
+export function islandName({ project, x, y, open }, { locked, near, hue, whose }) {
+  const width = tabWidth(project);
+  const beside = x + width / 2 + (whose.mine ? LOCK.room : 2);
+  return onGround(svg("g", { "data-island": project },
+    svg("g", { class: "project", "data-project": project },
+      svg("rect", { class: "tab", x: x - width / 2, y: y - TAB.above, width, height: TAB.high, rx: TAB.rx }),
+      svg("text", { x, y, "text-anchor": "middle", "font-size": HEADING.size, "font-weight": HEADING.weight }, projectName(project))),
+    whose.mine && svg("g", { class: classes("lock", locked && "shut", (near || open) && "near"), "data-lock": project, transform: `translate(${x + width / 2 + LOCK.gap} ${y})` },
       svg("rect", { x: -4, y: -17, width: 25, height: 25, rx: 6 }),
-      svg("g", { transform: `translate(${-5 * LOCK.scale} -14) scale(${LOCK.scale})` }, svg("path", { class: "body", d: BODY }), svg("path", { d: locked ? SHUT : OPEN }))));
+      svg("g", { transform: `translate(${-5 * LOCK.scale} -14) scale(${LOCK.scale})` }, svg("path", { class: "body", d: BODY }), svg("path", { d: locked ? SHUT : OPEN }))),
+    open && svg("a", { href: `${whose.chats}?project=${encodeURIComponent(project)}`, tabindex: -1, class: "memories" },
+      svg("text", { x: beside + MORE.gap, y, "font-size": MORE.size, "font-weight": MORE.weight }, whose.mine ? MEMORIES : "Chats"))), hue);
 }
 
-/** @param {Island} island @returns {Box} */
-export function islandNameBox({ project, x, y }) {
-  const w = widthOf(projectName(project), HEADING.size, HEADING.weight) + 8;
-  return { x: x - w / 2, y: y - 18, w: w + LOCK.room, h: 25 };
+/** The tab and what is beside it. @param {{ project: string, x: number, y: number, open?: boolean }} tab @returns {Box} */
+export function islandNameBox({ project, x, y, open }) {
+  const width = tabWidth(project);
+  return { x: x - width / 2, y: y - TAB.above, w: width + LOCK.room + (open ? MORE.gap + widthOf(MEMORIES, MORE.size, MORE.weight) : 0), h: TAB.high };
 }
 
-/** A file on a tie. Pressing it shows everything that used it. @param {WorkTie} tie */
-export function filePlate(tie) {
+/** A file on a tie. Pressing it shows everything that used it. @param {WorkTie} tie @param {Whose} whose */
+export function filePlate(tie, whose) {
   const [first = "", ...others] = tie.files;
   const name = `${fileName(first).split("/").at(-1)}${others.length ? ` +${others.length}` : ""}`;
   const w = widthOf(name, PLATE.size, PLATE.weight) + 14;
-  const mark = svg("a", { href: fileAddress(first), tabindex: -1, class: "file" },
+  const mark = svg("a", { href: fileAddress(first, whose), tabindex: -1, class: "file" },
     svg("title", {}, tie.files.slice(0, 12).join("\n")),
     svg("rect", { x: -w / 2, y: -10, width: w, height: 20, rx: 5 }),
     svg("text", { y: 4, "text-anchor": "middle", "font-size": PLATE.size }, name));

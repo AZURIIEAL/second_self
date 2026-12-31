@@ -9,3 +9,4 @@ class GroupView:
     rule: str
     a_day: int
     longest: int
+    shares_chats: bool

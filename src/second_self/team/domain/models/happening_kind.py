@@ -14,3 +14,5 @@ class HappeningKind(StrEnum):
     LET_IN = "let in"
     REMOVED = "removed"
     REMOVED_YOU = "removed you"
+    CHATS_SHARED = "chats shared"
+    CHATS_CLOSED = "chats closed"

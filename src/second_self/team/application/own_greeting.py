@@ -12,7 +12,7 @@ class OwnGreeting:
         self._computer = computer
 
     def for_member(self, group: Group, member: Member) -> Greeting:
-        return self._greeting(group, self._projects.names() if member.let_in else ())
+        return self._greeting(group, tuple(self._projects.named()) if member.let_in else ())
 
     def for_stranger(self, group: Group) -> Greeting:
         """Nobody is told what there is before they are in the group."""

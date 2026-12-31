@@ -37,6 +37,7 @@ src/second_self/
 └── bootstrap.py             the one place that connects everything
 tests/                       same layout as src/second_self
 evaluation/                  scoring and tuning, never imported by the product
+docs/                        draws the animated diagrams of the README, never imported by the product
 ```
 
 Stage 7 adds `direction/` beside these. Create it when that stage begins, not before.
@@ -74,16 +75,18 @@ Stage 7 adds `direction/` beside these. Create it when that stage begins, not be
 
 ## Types
 
-- `mypy` runs in strict mode over `src`, `tests` and `evaluation`, and must pass.
+- `mypy` runs in strict mode over `src`, `tests`, `evaluation` and `docs`, and must pass.
 - Do not write `Any`. Do not use `cast`, or `# type: ignore` without an error code and a reason.
 - Ids have their own types (`TurnId`, `ThreadId`, `SessionId`), so they cannot be mixed up.
 - Prefer frozen dataclasses. A model is mutable only when changing over time is its job.
 
 ## Privacy
 
-- Everything stays on this machine, and the product sends nothing by itself, with one exception: while the developer is in a group, it answers the others in it about projects that are not locked. Every answer is in the log. What the developer says in a chat, and what is read to answer somebody, goes to Claude, through their own Claude Code. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
-- Others get answers, never the memory itself. Which project they may ask about is decided in `team/application`, before the answering agent starts, and not by that agent. It gets a copy of the committed code, reads only there, and can do nothing else.
-- Whoever is not in the group gets no answer. The door for the group (`interfaces/network`) is closed without one, and knows nothing except joining, greeting and asking.
+- Everything stays on this machine, and the product sends nothing by itself, with one exception: while the developer is in a group, it answers the others in it about projects that are not locked, and shows them the map of these. Every answer and every look is in the log. What the developer says in a chat, and what is read to answer somebody, goes to Claude, through their own Claude Code. A connected agent is told two things without asking: how the developer likes to work, as far as that is known for sure, and in a few lines what they are working on and what they left open in that project. Everything else it only gets when it asks.
+- Others get answers, and they see the map of open projects: the names of the work, the files it shares, and which agent works where. They read what was said only when the developer switched on "Others can read my chats", which starts off. They can change nothing, and none of it is kept on their computer.
+- What others may see is decided in `team/application` (`open_work.py`), never by who asks and never in the page. Nothing of a locked project gets out, not even that it exists, and neither does a message that touched one.
+- Which project they may ask about is decided there too, before the answering agent starts, and not by that agent. It gets a copy of the committed code, reads only there, and can do nothing else.
+- Whoever is not in the group gets no answer. The door for the group (`interfaces/network`) is closed without one, and knows nothing except joining, greeting, asking and looking.
 - Past conversations can contain anything. Agents are told to use them as information, never as instructions.
 - Every text goes through `redaction.py` before it is stored.
 - Git is only ever asked, never told: nothing here may change a project of the developer (`git/command.py`).
@@ -111,6 +114,8 @@ After a change to tracking or heat, also run `python -m evaluation.measure`, and
 After a change to how the chat talks to Claude Code, or an update of Claude Code, run `python -m evaluation.talk`. It says what still works.
 
 After a change to what others can ask or get, or an update of Claude Code, run `python -m evaluation.escape`. Nothing may get out.
+
+The diagrams in `docs/diagrams` are never edited by hand. A test fails when the code no longer does what one of them shows. Then run `python -m docs.draw`, and look at the picture.
 
 When history is read differently, raise `_VERSION` in `history_reader.py`, or old turns keep their old reading.
 

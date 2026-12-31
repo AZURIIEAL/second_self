@@ -15,3 +15,4 @@ class Person:
     projects: tuple[str, ...]  # what you may ask about
     rule: str  # what their agent does with a question
     asked: int  # how often they asked you
+    looking: str  # at this moment: "map" or "chat" of the developer, or empty

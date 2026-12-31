@@ -15,6 +15,7 @@ from second_self.team.domain.models.letter import Letter
 from second_self.team.domain.models.member import Member
 from second_self.team.domain.models.question import Question
 from second_self.team.domain.models.question_state import QuestionState
+from second_self.team.domain.models.visit import Visit
 
 REMEMBERED: Final = "Memory: "  # what follows is what a piece of work is called here
 _FROM_MEMORY: Final = "what their agent remembers about this project"
@@ -48,6 +49,11 @@ def line_of(entry: Question | Happening) -> LogLine:
     )
 
 
+def visit_line(visit: Visit, now: float) -> LogLine:
+    state = "working" if visit.is_there(now) else ""
+    return LogLine(id=visit.id, at=visit.at, kind="looked", person=visit.person, looked=visit.chats, state=state)
+
+
 def told_about(question: Question) -> Told:
     """What the other side may know. What went wrong here, and what work is called here, stays here."""
     match question.state:
@@ -66,7 +72,9 @@ def looked_outside(question: Question) -> tuple[str, ...]:
     return plain if len(plain) == len(question.looked) else (_FROM_MEMORY, *plain)
 
 
-def person_of(member: Member, now: float, asked: int) -> Person:
+def person_of(member: Member, now: float, asked: int, visit: Visit | None = None) -> Person:
+    """`visit` is the last time they looked at the work of the developer."""
+    looking = ("chat" if visit.reading else "map") if visit and visit.is_there(now) else ""
     return Person(
         id=member.id,
         name=member.name,
@@ -78,6 +86,7 @@ def person_of(member: Member, now: float, asked: int) -> Person:
         projects=member.projects,
         rule=member.rule.value,
         asked=asked,
+        looking=looking,
     )
 
 

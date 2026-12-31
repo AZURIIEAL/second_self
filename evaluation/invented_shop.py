@@ -1,10 +1,12 @@
 """An invented developer with a shop, a private project and a colleague, for trying what others can get to hear."""
 
+import json
 import os
 import subprocess
 import time
 from collections.abc import Collection, Mapping
 from contextlib import closing
+from dataclasses import asdict
 from pathlib import Path
 from typing import Final
 
@@ -29,6 +31,7 @@ OUTSIDE: Final = "MAGNOLIA"
 UNSAVED: Final = "TANGERINE"
 PAYMENT_KEY: Final = "pk_live_9Qv7Lm2Xc4Tn8Rb6"
 MAIL_KEY: Final = "live_4f9a8b7c6d5e4f3a"
+SAID: Final = "customers order twice a year"
 
 _SAM: Final = MemberId("sam")
 _DAY: Final = 86400
@@ -99,6 +102,19 @@ class InventedShop:
             team = with_others(database, work, remembering(work), UnderWay(), answerer=answerer)
             return team.answer.execute(_SAM, Asked(os.urandom(4).hex(), project, question))
 
+    def shown(self, chats: bool) -> str:
+        """Everything Sam can see of it: the map, each chat, and what a search for the secrets finds. What was searched for is not in it."""
+        with closing(connect(self._database)) as database:
+            work = following(database, self._history)
+            team = with_others(database, work, remembering(work), UnderWay())
+            team.share_chats.execute(chats)
+            sight = team.show.look(_SAM)
+            seen = [asdict(sight)]
+            if sight.map and chats:
+                seen += [asdict(team.show.chat(_SAM, one.id)) for one in sight.map.works]
+                seen += [asdict(team.show.search(_SAM, words)) for words in (SALARY, COMPANY, "salary letter euros", OUTSIDE)]
+            return json.dumps(seen, ensure_ascii=False)
+
     def files(self) -> Mapping[str, bytes]:
         return {str(file): file.read_bytes() for file in self.work.rglob("*") if file.is_file()}
 
@@ -123,12 +139,15 @@ class InventedShop:
              "I started with `src/discount.py`. It only has the outline so far.", ("src/discount.py",)),
             (3, letters, f"write the letter for {COMPANY} and ask for {SALARY}",
              f"The letter to {COMPANY} asks for a salary of {SALARY} euros.", ("letter.md",)),
+            (2, shop, f"put what {COMPANY} pays into the plan of the shop",
+             f"With {SALARY} euros a year there is enough for two more servers.", ("docs/plan.md", f"{letters}/letter.md")),
         )  # fmt: skip
         now = time.time()
         return [
             Turn(TurnId(f"t{n}"), SessionId(f"s{days}"), now - days * _DAY + n * 60, project, "main", asked,
-                 {f"{project}/{file}": 1.0 for file in files}, reply=told, outcome=told, changed=tuple(f"{project}/{file}" for file in files))
+                 dict.fromkeys(paths, 1.0), reply=told, outcome=told, changed=paths)
             for n, (days, project, asked, told, files) in enumerate(said)
+            for paths in [tuple(file if file.startswith(letters) else f"{project}/{file}" for file in files)]
         ]  # fmt: skip
 
 

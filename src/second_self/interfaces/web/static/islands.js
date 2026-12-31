@@ -12,14 +12,16 @@ import { projectName } from "./dom.js";
 /** @typedef {{ x: number, y: number, r: number }} Place */
 /** @typedef {{ project: string, x: number, y: number, ids: string[] }} Island the middle of its name, and what is on it */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box */
+/** @typedef {{ w: number, h: number, middle: number }} Outline the room an island needs, and how far from the left of it the middle of the island is */
 /** @typedef {Map<string, { x: number, y: number }>} Anchors where the middle of each island belongs, as a share of the width and height */
 /** @typedef {{ id: string, x: number, y: number, r: number, vx: number, vy: number }} Body */
 /** @typedef {{ project: string, bodies: Body[], width: number, height: number }} Shape */
 
 export const SHORE = 17; // from the outermost dot to the edge of its island
-const NAME = 21; // the height of the name above it
+const NAME = 26; // the height of the tab above it, with its name
 const LETTER = 7.6; // about how wide a letter of that name is
-const BESIDE = 27; // the lock beside that name, and as much on the other side
+const EDGE = 11; // of the tab, on both sides of the name
+const LOCK = 27; // beside the tab, only on the right
 const TURNS = 420;
 const LARGEST = 1.9; // how far the dots of an island are moved apart, if there is room: that is room for names
 const SMALLEST = 0.4;
@@ -27,6 +29,7 @@ const GRID = 10;
 const STAYS = 40; // moved less than this, an island is still where you left it
 const STEP = 0.1;
 const WORTH = 0.78; // islands move only if they cannot be this share as far apart as they could be
+const SIDE = 14; // an island stays this far from the left and the right, as the map goes to the very edge of its sheet
 const GIVE = 4; // an island that grew a little may come this much closer to the next, before it has to move
 
 /** @param {{ messages: number }} thread */
@@ -61,8 +64,10 @@ function largest(shapes, width, height) {
     const last = apart <= SMALLEST;
     const outlines = shapes.map((one) => outline(one, apart));
     if (!last && outlines.reduce((sum, { w, h }) => sum + w * h, 0) > width * height) continue; // no need to try
-    const boxes = settle(outlines, [], width, height, last);
+    const boxes = settle(outlines, [], width, height, false);
     if (boxes) return { boxes, apart };
+    // From a corner more of them fit than around the middle. Only if that is not enough either, they cover each other.
+    if (last) return { boxes: settle(outlines, outlines.map(() => ({ x: 0, y: 0 })), width, height, false) ?? settle(outlines, [], width, height, true) ?? [], apart };
   }
 }
 
@@ -128,21 +133,23 @@ function move(a, b, x, y, push) {
   b.vy -= y * push;
 }
 
-/** The room an island takes, with its name. @param {Shape} one @param {number} apart */
+/** The room an island takes, with its name and its lock. @param {Shape} one @param {number} apart @returns {Outline} */
 function outline({ project, width, height }, apart) {
-  return { w: Math.max(width * apart + 2 * SHORE, projectName(project).length * LETTER + 2 * BESIDE), h: height * apart + 2 * SHORE + NAME };
+  const [ground, tab] = [(width * apart) / 2 + SHORE, (projectName(project).length * LETTER) / 2 + EDGE];
+  const middle = Math.max(ground, tab);
+  return { w: middle + Math.max(ground, tab + LOCK), h: height * apart + 2 * SHORE + NAME, middle };
 }
 
 /**
  * Give each island the free spot nearest to where it belongs, or to the middle if it is new.
- * @param {{ w: number, h: number }[]} boxes @param {({ x: number, y: number } | undefined)[]} wishes @param {number} width @param {number} height @param {boolean} anyway even if they cover each other
- * @returns {Box[] | null}
+ * @param {Outline[]} boxes @param {({ x: number, y: number } | undefined)[]} wishes @param {number} width @param {number} height @param {boolean} anyway even if they cover each other
+ * @returns {(Box & Outline)[] | null}
  */
 function settle(boxes, wishes, width, height, anyway) {
-  /** @type {Box[]} */
+  /** @type {(Box & Outline)[]} */
   const placed = [];
-  for (const [n, { w, h }] of boxes.entries()) {
-    /** @type {Box | null} */
+  for (const [n, { w, h, middle }] of boxes.entries()) {
+    /** @type {(Box & Outline) | null} */
     let best = null;
     let least = Infinity;
     const wish = wishes[n];
@@ -150,38 +157,38 @@ function settle(boxes, wishes, width, height, anyway) {
     const to = wish ?? { x: placed.length ? width / 2 : width * 0.36, y: height / 2 };
     const free = (/** @type {number} */ x, /** @type {number} */ y, near = 0) =>
       placed.every((other) => Math.max(x - other.x - other.w, other.x - x - w) > 10 - near || Math.max(y - other.y - other.h, other.y - y - h) > 7 - near);
-    const [left, top] = [to.x - w / 2, to.y - h / 2];
-    if (wish && left >= 0 && top >= 0 && left + w <= width && top + h <= height && free(left, top, GIVE)) {
-      placed.push({ x: left, y: top, w, h });
+    const [left, top] = [to.x - middle, to.y - h / 2];
+    if (wish && left >= SIDE && top >= 0 && left + w <= width - SIDE && top + h <= height && free(left, top, GIVE)) {
+      placed.push({ x: left, y: top, w, h, middle });
       continue;
     }
-    for (let x = 2; x <= width - w - 2; x += GRID) {
+    for (let x = SIDE; x <= width - w - SIDE; x += GRID) {
       for (let y = 2; y <= height - h - 2; y += GRID) {
         const away = Math.hypot((x - left) / width, (y - top) / height);
         if (away < least && free(x, y)) {
-          [best, least] = [{ x, y, w, h }, away];
+          [best, least] = [{ x, y, w, h, middle }, away];
         }
       }
     }
     if (!best && !anyway) return null;
-    placed.push(best ?? { x: Math.max(2, (width - w) / 2), y: Math.max(2, height - h - 2), w, h });
+    placed.push(best ?? { x: Math.max(SIDE, (width - w) / 2), y: Math.max(2, height - h - 2), w, h, middle });
   }
   return placed;
 }
 
-/** @param {Box} box @param {{ x: number, y: number } | undefined} wish */
-function near({ x, y, w, h }, wish) {
-  return !wish || Math.hypot(x + w / 2 - wish.x, y + h / 2 - wish.y) < STAYS;
+/** @param {Box & Outline} box @param {{ x: number, y: number } | undefined} wish */
+function near({ x, y, h, middle }, wish) {
+  return !wish || Math.hypot(x + middle - wish.x, y + h / 2 - wish.y) < STAYS;
 }
 
-/** @param {Box[]} boxes @param {number} width @param {number} height */
+/** @param {(Box & Outline)[]} boxes @param {number} width @param {number} height */
 function centred(boxes, width, height) {
   const across = (width - Math.min(...boxes.map(({ x }) => x)) - Math.max(...boxes.map(({ x, w }) => x + w))) / 2;
   const down = (height - Math.min(...boxes.map(({ y }) => y)) - Math.max(...boxes.map(({ y, h }) => y + h))) / 2;
   return boxes.map((box) => ({ ...box, x: box.x + across, y: box.y + down }));
 }
 
-/** @param {Shape[]} shapes @param {Box[]} boxes @param {number} apart @param {number} width @param {number} height @param {Anchors} known what has a place keeps it */
+/** @param {Shape[]} shapes @param {(Box & Outline)[]} boxes @param {number} apart @param {number} width @param {number} height @param {Anchors} known what has a place keeps it */
 function drawnTogether(shapes, boxes, apart, width, height, known) {
   const small = Math.min(1, Math.max(0.6, apart));
   const anchors = new Map(known);
@@ -190,7 +197,7 @@ function drawnTogether(shapes, boxes, apart, width, height, known) {
   const islands = shapes.flatMap(({ project, bodies, height: high }, n) => {
     const box = boxes[n];
     if (!box) return [];
-    const [x, y] = [box.x + box.w / 2, box.y + (box.h + NAME) / 2];
+    const [x, y] = [box.x + box.middle, box.y + (box.h + NAME) / 2];
     if (!known.has(project)) anchors.set(project, { x: x / width, y: (box.y + box.h / 2) / height });
     for (const body of bodies) places.set(body.id, { x: x + body.x * apart, y: y + body.y * apart, r: body.r * small });
     return [{ project, x, y: y - (high * apart) / 2 - SHORE - 6, ids: bodies.map(({ id }) => id) }];

@@ -34,7 +34,7 @@ class SqliteLogTest(unittest.TestCase):
 
     def lines(self, part: LogPart = LogPart.ALL, person: str = "", words: str = "", before: float | None = None, limit: int = 50) -> list[str]:
         found = self.log.lines(LogSearch(part, person, words, before, limit))
-        return [entry.id if isinstance(entry, Question) else entry.kind.value for entry in found]
+        return [entry.kind.value if isinstance(entry, Happening) else entry.id for entry in found]
 
     def test_a_question_comes_back_as_it_was_also_after_a_restart(self) -> None:
         kept = question(1)

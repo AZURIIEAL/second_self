@@ -5,6 +5,7 @@ from second_self.team.domain.models.happening import Happening
 from second_self.team.domain.models.ids import MemberId, QuestionId
 from second_self.team.domain.models.log_search import LogSearch
 from second_self.team.domain.models.question import Question
+from second_self.team.domain.models.visit import Visit
 
 
 class Log(Protocol):
@@ -26,7 +27,7 @@ class Log(Protocol):
         """Write down that it came to nothing, unless it was finished meanwhile."""
         ...
 
-    def lines(self, search: LogSearch) -> Sequence[Question | Happening]:
+    def lines(self, search: LogSearch) -> Sequence[Question | Happening | Visit]:
         """The latest first."""
         ...
 

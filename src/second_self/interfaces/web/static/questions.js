@@ -35,6 +35,7 @@ export async function act(what, given, refresh) {
 
 /** @param {LogLine} line @param {boolean} open @param {(open: boolean) => void} toggled @param {Refresh} refresh */
 export function logRow(line, open, toggled, refresh) {
+  if (line.kind === "looked" && line.looked.length > 0) return visitRow(line, open, toggled);
   if (line.kind !== "question") return el("li", { class: "event" }, icon(happened(line)[0]), el("p", {}, happened(line)[1]), since(line.at));
   const who = line.direction === "out" ? `You asked ${line.person}` : `${line.person} asked you`;
   const box = el("details", { open },
@@ -47,6 +48,20 @@ export function logRow(line, open, toggled, refresh) {
     el("div", { class: "told" }, ...inside(line, refresh)));
   box.addEventListener("toggle", () => toggled(box.open));
   return el("li", { class: line.state }, box);
+}
+
+/** Somebody looked around: one line for the whole visit, with what they read. @param {LogLine} line @param {boolean} open @param {(open: boolean) => void} toggled */
+function visitRow(line, open, toggled) {
+  const mark = icon("look");
+  mark.classList.add("mark");
+  const box = el("details", { open },
+    el("summary", {}, mark,
+      el("span", { class: "what" }, el("span", { class: "meta" }, el("strong", {}, `${line.person} looked at your work`)), el("span", { class: "name" }, `The map, and ${counted(line.looked.length, "chat")}`)),
+      el("span", { class: "end" }, el("span", { class: "how" }, line.state === "working" ? "Looking now" : "Looked"), since(line.at)),
+      icon("unfold")),
+    el("div", { class: "told" }, el("section", {}, el("h4", {}, "Chats they opened"), el("ul", { class: "looked" }, ...line.looked.map((what) => el("li", {}, what))))));
+  box.addEventListener("toggle", () => toggled(box.open));
+  return el("li", {}, box);
 }
 
 /** @param {number} at */
@@ -166,6 +181,9 @@ function writing(label, text, name, send, ...others) {
 /** What happened besides questions, with its icon. @param {LogLine} line @returns {[Parameters<typeof icon>[0], string]} */
 function happened({ kind, person, project, detail }) {
   switch (kind) {
+    case "looked": return ["look", `${person} looked at your map`];
+    case "chats shared": return ["chat", "You let your group read your chats"];
+    case "chats closed": return ["chat", "You stopped sharing your chats"];
     case "locked": return ["lock", `You locked ${projectName(project)}`];
     case "unlocked": return ["unlock", `You unlocked ${projectName(project)}`];
     case "started": return ["team", `You started ${detail}`];

@@ -20,7 +20,7 @@ from second_self.team.infrastructure.network.colleagues import NetworkColleagues
 from second_self.team.infrastructure.network.secure_line import receive
 from tests.team.computer import HERE
 
-CLIENT = "second_self.team.infrastructure.network.colleagues"
+CLIENT = "second_self.team.infrastructure.network.calling"
 WHO, KEY = MemberId("a" * 32), b"k" * 32
 ME = Greeting("Sam", "PC", 4748, ("site",), Rule.ITSELF)
 QUESTION = Question(

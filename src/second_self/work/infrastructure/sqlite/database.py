@@ -72,6 +72,14 @@ _STEPS = (
     CREATE TABLE invitation (address TEXT NOT NULL, port INTEGER NOT NULL, secret BLOB NOT NULL, until REAL NOT NULL);
     CREATE TABLE letters (id TEXT PRIMARY KEY, member TEXT NOT NULL, question TEXT, content TEXT NOT NULL);
     """,
+    """
+    ALTER TABLE team ADD COLUMN shares_chats INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE visits (
+        id TEXT PRIMARY KEY, member TEXT NOT NULL, person TEXT NOT NULL, at REAL NOT NULL, seen_at REAL NOT NULL,
+        reading INTEGER NOT NULL
+    );
+    CREATE TABLE opened (number INTEGER PRIMARY KEY, visit TEXT NOT NULL, chat TEXT NOT NULL, UNIQUE (visit, chat));
+    """,
 )
 
 

@@ -29,8 +29,8 @@ export class Ties {
 /** The file in the most pieces of work first. @param {SharedFile} a @param {SharedFile} b */
 export const mostUsed = (a, b) => b.threads.length - a.threads.length || a.path.localeCompare(b.path);
 
-/** Where the map stands in front of a file. @param {string} path */
-export const fileAddress = (path) => `#/now?file=${encodeURIComponent(path)}`;
+/** Where the map stands in front of a file. @param {string} path @param {import("./whose.js").Whose} whose */
+export const fileAddress = (path, whose) => `${whose.map}?file=${encodeURIComponent(path)}`;
 
 /** The end of a path is enough to know a file by. @param {string} path */
 export function fileName(path) {

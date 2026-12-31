@@ -17,10 +17,12 @@ from second_self.team.application.dto.team_view import TeamView
 from second_self.team.application.team_actions import TeamActions
 from second_self.team.application.under_way import UnderWay
 from second_self.team.infrastructure.network.secure_line import receive
+from second_self.work.domain.models.running_agent import RunningAgent
 from second_self.work.domain.models.turn import Turn
 from second_self.work.infrastructure.sqlite.database import connect
 from second_self.work.infrastructure.sqlite.turn_repository import SqliteTurnRepository
 from tests.team.fakes import FakeAnswerer
+from tests.work.memory import FixedAgents
 
 HERE = "127.0.0.1"
 
@@ -32,6 +34,7 @@ class Computer:
         self.folder = Path(folder.name)
         self.agent = FakeAnswerer()
         self.under_way = UnderWay()
+        self.running: list[RunningAgent] = []
         self.remember(turns)
         self.door = Door(HERE, 0, receive, self.team)
         self.port: int = self.door.server_address[1]
@@ -44,7 +47,8 @@ class Computer:
     @contextmanager
     def team(self) -> Iterator[TeamActions]:
         with closing(connect(self.folder / "memory.db")) as database:
-            work = following(database, self.folder / "no history")
+            with patch("second_self.bootstrap.ClaudeCodeAgents", return_value=FixedAgents(*self.running)):  # never the real ones
+                work = following(database, self.folder / "no history")
             yield with_others(database, work, remembering(work), self.under_way, self.port, self.agent)
 
     def remember(self, turns: Sequence[Turn]) -> None:
@@ -81,6 +85,13 @@ class Computer:
         with self.team() as team:
             team.keep_in_touch.execute()
 
+    def share_chats(self, shared: bool = True) -> None:
+        with self.team() as team:
+            team.share_chats.execute(shared)
+
+    def id_of(self, name: str) -> str:
+        return self.person(name).id
+
     def lock(self, project: str, locked: bool = True) -> None:
         with self.team() as team:
             team.lock.execute(project, locked)
@@ -91,7 +102,7 @@ def on_this_computer(test: unittest.TestCase) -> None:
     environment = patch.dict(os.environ, {"SECOND_SELF_ADDRESS": HERE})
     environment.start()
     test.addCleanup(environment.stop)
-    looking_up = patch("second_self.team.infrastructure.network.colleagues.find_computer", return_value=HERE)
+    looking_up = patch("second_self.team.infrastructure.network.calling.find_computer", return_value=HERE)
     looking_up.start()
     test.addCleanup(looking_up.stop)
 

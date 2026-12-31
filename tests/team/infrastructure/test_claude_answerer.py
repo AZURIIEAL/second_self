@@ -174,6 +174,13 @@ class TracesTest(unittest.TestCase):
             with self.subTest(written):
                 self.assertEqual(without_traces(f"See {written}.", folder, ()).replace("\\", "/"), "See src/a.py.")
 
+    def test_the_name_of_the_folder_goes_also_without_its_path(self) -> None:
+        folder = r"C:\Users\Ada\Temp\second-self-answer-x1_y2z3w"
+        for written, told in (("I ran in second-self-answer-x1_y2z3w.", "I ran in [left out]."), ("../second-self-answer-x1_y2z3w/src/a.py", "../[left out]/src/a.py"),
+                              ("$TEMP/Second-Self-Answer-other123", "$TEMP/[left out]"), (f"{folder}/a.py", "a.py"), ("mkdtemp('second-self-answer-')", "mkdtemp('second-self-answer-')")):  # fmt: skip
+            with self.subTest(written):
+                self.assertEqual(without_traces(written, folder, ()), told)
+
     def test_the_home_of_the_developer_goes_too(self) -> None:
         self.assertEqual(without_traces(f"in {Path.home()}/notes", "/nowhere/at/all", ()), "in ~/notes")
 

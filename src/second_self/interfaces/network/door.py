@@ -1,7 +1,7 @@
-"""The door for the others in the group. It knows five things, and all of them need a key.
+"""The door for the others in the group. It knows a few things, and all of them need a key.
 
 It is not the page: that one answers only this computer. Here a line is encrypted before the first
-word is said, and what is asked can only ever lead to an answer, never to the memory itself.
+word is said. Others can ask and look, and change nothing. What they may see is not decided here.
 """
 
 import json
@@ -101,6 +101,13 @@ class _Visitor(BaseRequestHandler):
             case "received" if who != INVITED:
                 team.greeting.handed_over(who, _texts(message, "letters"))
                 return {}
+            case "look" if who != INVITED:
+                reading = message.get("reading") is True
+                return asdict(team.show.look(who, optional_text(message, "known") or "", reading))
+            case "chat" if who != INVITED:
+                return asdict(team.show.chat(who, required_text(message, "work")))
+            case "search" if who != INVITED:
+                return asdict(team.show.search(who, required_text(message, "words")))
             case "part" if who != INVITED:
                 team.greeting.goodbye(who)
                 return {}

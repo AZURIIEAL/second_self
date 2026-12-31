@@ -34,7 +34,7 @@ export function peopleStrip(refresh, only) {
   /** @param {Person} person @param {boolean} asking @param {string} seen */
   function cell(person, asking, seen) {
     const { id, name } = person;
-    const top = el("div", { class: "top" }, asking ? agentMark("working") : el("i", { class: person.online ? "there on" : "there" }), el("h2", {}, name), el("p", {}, asking ? el("strong", {}, "Asking now") : person.online ? "Online" : seen));
+    const top = el("div", { class: "top" }, asking ? agentMark("working") : el("i", { class: person.online ? "there on" : "there" }), el("h2", {}, person.let_in ? el("a", { class: "visit", href: `#/team/${id}` }, name, icon("unfold")) : name), el("p", {}, asking ? el("strong", {}, "Asking now") : person.looking ? el("strong", {}, person.looking === "chat" ? "Reading a chat of yours" : "Looking at your map") : person.online ? "Online" : seen));
     if (!person.let_in) {
       return el("article", { class: "cell" }, top,
         el("p", { class: "meta" }, `${person.invited_by} invited them, from ${person.computer}. They can ask you nothing until you say yes.`),

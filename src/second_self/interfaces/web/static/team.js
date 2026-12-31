@@ -7,6 +7,7 @@ import { lockButton } from "./locks.js";
 import { TeamLog } from "./log.js";
 import { peopleStrip } from "./people.js";
 import { act } from "./questions.js";
+import { chatsSwitch } from "./sharing.js";
 
 /** @typedef {import("./types").Team} Team */
 
@@ -15,7 +16,7 @@ const RULES = /** @type {const} */ ([["itself", "Answers by itself"], ["ask", "A
 const SAID = {
   itself: "Your agent answers questions about your open projects, without you.",
   ask: "Your agent prepares an answer, and nothing goes out before you send it.",
-  off: "Everybody is told that you let nobody be answered right now.",
+  off: "Nobody is answered, and nobody can look at your work.",
 };
 
 /** @param {() => Promise<void>} refresh @returns {import("./types").View} */
@@ -24,7 +25,8 @@ export function teamView(refresh) {
   const locks = el("div", { class: "locks" });
   const lockRows = new Kept(locks);
   const about = el("p", { class: "hint" });
-  const projects = el("section", {}, el("h2", {}, "What they can ask about"), about, locks);
+  const sharing = chatsSwitch(refresh);
+  const projects = el("section", {}, el("h2", {}, "What they can see"), about, sharing.element, locks);
   const joining = joiningView(refresh, projects);
   const group = groupView(refresh, projects);
   /** @type {boolean | null} */
@@ -32,9 +34,12 @@ export function teamView(refresh) {
   const looking = setInterval(() => inGroup && !document.hidden && void group.log.read().catch(() => {}), LOOK_EVERY); // that the program is gone is said elsewhere
   return {
     element,
-    update({ team }) {
+    update(state) {
+      const { team } = state;
+      sharing.update(state);
+      sharing.element.hidden = !team.group;
       lockRows.show(team.projects.map((project) => [project.path, project, () => lockButton(project, refresh)]));
-      about.textContent = team.projects.length === 0 ? "Nothing is remembered yet." : team.group ? "Every project is open until you lock it. The same locks are on your map." : "Every project is open until you lock it. Lock what is private now, before anybody can ask.";
+      about.textContent = team.projects.length === 0 ? "Nothing is remembered yet." : team.group ? "Your group sees the map of your open projects, and which agent works where. Their agents can ask about them. A project is open until you lock it, here or on your map." : "Every project is open until you lock it. Lock what is private now, before anybody can ask.";
       const now = team.group !== null;
       if (now !== inGroup) {
         inGroup = now;
