@@ -1,8 +1,33 @@
 # Second Self
 
-A memory of one developer and their work, for any AI agent to plug into. The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. [PLAN.md](PLAN.md) explains the idea and the stages.
+A memory of one developer and their work, for any AI agent to plug into.
 
-**Now: stages 2 to 6.** Mnemosyne reads your Claude Code history, sorts it into threads of work, and knows how close each one is to your mind. Any agent that connects can ask what you are working on, and find work from long ago with the reasons behind it. **Stage 3, know you, has begun:** every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste. **Stage 4, help, is built:** it tells you and your agents what you left open, and asks git what is really committed. **Stage 5, talk, has begun:** you can hold your chats with Claude here instead of in your editor. **Stage 6, work with others, is built** but not yet tried between two computers: the agents of a group can ask each other about the work of its people.
+The agent that keeps it is called Mnemosyne, after the Greek goddess of memory. It reads your Claude Code history, sorts it into pieces of work, and knows how close each one is to your mind. A new agent that connects is told what you are on and how you like to work, and finds the rest by asking, with the reasons behind it. The memory stays on your computer.
+
+![Two weeks of work in a shop and a blog. On the left is what was said, on the right how close each piece of work is. Work fades as other work comes. Then a new agent is told what is going on, looks up an old decision, and that work is close again.](docs/diagrams/hero.svg)
+
+## What it changes
+
+| | A new agent alone | With Second Self |
+| --- | --- | --- |
+| Works the way you like, in seven small jobs | 56% | 96% |
+| What a session holds before you type anything | about 41,000 tokens | about 450 tokens more |
+
+Reading and sorting your history costs nothing, because no AI model is used for it. [How good is it?](#how-good-is-it) has the tests behind these numbers, and what it cannot do.
+
+## How far it is
+
+[PLAN.md](PLAN.md) explains the idea and the stages.
+
+| Stage | What it gives you | Now |
+| --- | --- | --- |
+| 1. Follow the work | It tells your tasks apart, and sees when you switch, juggle or drift | built |
+| 2. Remember | Any agent can ask what you are working on, and find work from long ago with the reasons behind it | built |
+| 3. Know you | Every agent is told how you like to work, with your own words as proof, and follows it. It cannot predict your taste | begun |
+| 4. Help | It tells you and your agents what you left open, and asks git what is really committed | built |
+| 5. Talk | You can hold your chats with Claude here instead of in your editor | begun |
+| 6. Work with others | The agents of a group can ask each other about the work of its people | built, not yet tried between two computers |
+| 7. Direct | It plans, and hands work to other agents | not begun |
 
 ## Set it up
 
@@ -23,6 +48,10 @@ Mnemosyne speaks the Model Context Protocol (MCP). In this folder, Claude Code f
 ```
 
 Keep the name `second-self`: that is how Mnemosyne recognises questions about work, which do not count as work.
+
+### What an agent is told
+
+![How you like to work and what you are on now are told as soon as an agent connects. When it asks for current_work it gets active work in detail and recent work in one line each. Older work is found with search_memory and read with recall_work, which makes it fresh in mind again.](docs/diagrams/told.svg)
 
 Every agent is told two things as soon as it connects: how you like to work, and in a few lines what you are working on and what you left open in that project. That is at most 2000 letters. It gets the rest by asking:
 
@@ -62,13 +91,17 @@ second-self ui
 This opens a page in your browser, and runs until you stop it with Ctrl+C. Run it again to open the page once more.
 
 - **Now** opens first. It shows every running agent, what you asked it, what it is doing at this moment, and whether it is your turn. Below that is the map of your memory.
-  - Every project is an island and every dot a piece of work. The darker a dot, the closer it is to what you are on now. A lime ring marks an agent at work, and a black ring one that waits for you.
-  - A line joins work that read or changed the same files, and rare files count for more. Click a dot to stand in front of it: what belongs to it moves around it, and you can walk on from there. Click a file to see all work that used it.
+  - Every project is an island in its own pale colour, and every dot a piece of work. The darker a dot, the closer it is to what you are on now. A lime ring marks an agent at work, and a black ring one that waits for you.
+  - A line joins work that read or changed the same files, and rare files count for more. Click an island to go closer, or use the wheel, two fingers or the buttons in the corner. Close up there is room for the names of the work. Click a dot to stand in front of it: what belongs to it moves around it, and you can walk on from there. Click a file to see all work that used it.
   - Beside the map is what needs you. **Left open** lists questions you never answered, changes nobody committed and tests that fail. For work you clicked, it shows what came of it, and lets you go on with it in a chat.
 - **Chat** is where you talk to Claude. Pick a project and type. You see the answer while it is written, every step with the changes to each file, and a card when Claude needs a decision. You can stop it, say something while it works, and go on with earlier chats, also those from VS Code.
 - **Memories** holds everything you worked on. Search it, read what was said, decided and changed, and rename, pin or finish it.
-- **Team** is for working with others. Start a group or join one, see who is online, and read the log of everything that was asked and answered. Every project has a lock, here and on the map: point at the project and click the lock. [TEAM.md](TEAM.md) explains how to start with a friend.
+- **Team** is for working with others. Start a group or join one, see who is online, and read the log of everything that was asked, answered and looked at. Click a name to see their map and where their agents work, and their chats if they share them. Every project has a lock, here and on the map: point at the project and click the lock. [TEAM.md](TEAM.md) explains how to start with a friend.
 - **About you** lists what is known about you, with your own words as proof. Agree, reword it, or say it is not true.
+
+### One message in a chat
+
+![A message goes from the page through Second Self to your own Claude Code. Claude reads your memory first, then works in your project, asks you on a card before it changes something, and the answer comes back and is remembered.](docs/diagrams/chat.svg)
 
 A chat runs the Claude Code you already have, with your login and your settings, so it needs no key and counts towards your plan. What you say is remembered like everything else, and Claude knows you from its first answer. For that it waits until Second Self is connected, which makes the first answer about three seconds slower. In **Auto**, Claude decides what is safe and asks about the rest. **Ask me first** asks before every change, and **Only plan** changes nothing. Chats run in the program, so you can close the page and come back. They end when you stop the program.
 
@@ -98,7 +131,29 @@ second-self done <thread>              # finished, let it go
 second-self moved <old> <new>          # a project folder was renamed
 ```
 
-## What it knows about you
+## How it works
+
+![Your words go from Claude Code to Second Self, which reads what is new, sorts it, keeps it in one file, weighs how close it is and tells it to every agent and to you. Git says what is committed. An agent from your group comes in through a door that only knows open projects.](docs/diagrams/architecture.svg)
+
+Second Self is plain code without an AI model. Claude is only started when you chat, or when somebody in your group asks about your work, and then it is your own Claude Code.
+
+### Which piece of work is this about?
+
+![Four messages, each held against three pieces of work. The session, the files, your words and the agent's words add up to a bar. The longest bar wins if it passes a line. If none does, new work begins.](docs/diagrams/threads.svg)
+
+A piece of work is called a thread. Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing. The scores in the picture are real ones, for invented messages.
+
+### How close is it?
+
+![The chance that you come back to a piece of work, over 160 messages about other things. It falls from active to recent to archive, slower when a test still fails. Two weeks off change nothing. Looking the work up makes it active again.](docs/diagrams/heat.svg)
+
+**Heat** is the chance that you return within one of your typical working days. It is learned from your past returns and counted in your activity, so there is no fixed number of days. Projects have their own heat, since you return to a project more often than to one exact task. The picture shows what it believes before it has learned that.
+
+**Looking back** counts as attention. Work you recall warms up again, and if you keep returning to things that faded, they fade more slowly.
+
+### What it knows about you
+
+![An agent notes something about you and quotes you. The quote has to be in your history word for word. After three sessions it is known, and every agent is told. A quote you never typed is refused.](docs/diagrams/traits.svg)
 
 ```bash
 second-self me                        # what is known, with your words as evidence
@@ -112,9 +167,17 @@ second-self reject <id>               # not true, and never learn it again
 - It counts as known, and is told to every agent that connects, only after you showed it in three different sessions, or when you agree.
 - `reject` deletes the evidence. Only the sentence itself stays, so that it is not learned again.
 
-## How it works
+### When somebody else's agent asks
 
-The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full structure and the rules.
+![A question from a friend's agent goes through an encrypted door and a check that the project is open. Your Claude Code answers from your memory and a copy of the committed code, a filter takes out passwords and keys, and the log keeps every word. A locked project sounds the same as one that does not exist.](docs/diagrams/team.svg)
+
+In a group, agents ask each other instead of guessing. What may be asked about is decided before the answering agent starts, and not by that agent. [TEAM.md](TEAM.md) has the rest.
+
+## Where things live
+
+![The code in four columns: ways in, application, domain and infrastructure. Each part lights up in turn with everything it needs. Every way in goes through an application layer, and nothing in the domain needs anything outside it.](docs/diagrams/structure.svg)
+
+The code is split by what it knows about. Each part has the same layers, and the lines point towards the domain, which reads no files, no database and no clock. A test checks that. [CLAUDE.md](CLAUDE.md) has the full structure and the rules.
 
 | Folder in `src/second_self/` | What it does |
 | --- | --- |
@@ -126,15 +189,11 @@ The code is split by what it knows about. [CLAUDE.md](CLAUDE.md) has the full st
 | `interfaces/` | The ways in: `web/` and `cli/` for you, `mcp/` for agents, `network/` for the others in your group |
 | `bootstrap.py` | Connects all of it |
 
-**Threads.** Session, files, your words and the agent's reply each add to a score. A new thread starts when no existing one is convincing.
-
-**Heat** is the chance that you return within one of your typical working days. It is learned from your past returns and counted in your activity, so there is no fixed number of days. Projects have their own heat, since you return to a project more often than to one exact task.
-
-**Looking back** counts as attention. Work you recall warms up again, and if you keep returning to things that faded, they fade more slowly.
+`docs/` draws the pictures on this page. The work in them is invented, and what becomes of it is worked out by the real code.
 
 ## Privacy
 
-Everything stays in `data/`, which git ignores, and Mnemosyne sends nothing by itself. What you say in a chat goes to Claude, through your own Claude Code, just as it does from VS Code. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. In a group, the others get answers about every project you did not lock, and nothing else: no answer leaves without standing in the log. Claude writes them through your own Claude Code, which counts towards your plan. Take it that they can read all of an open project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
+Everything stays in `data/`, which git ignores, and Mnemosyne sends nothing by itself. What you say in a chat goes to Claude, through your own Claude Code, just as it does from VS Code. An agent you connect reads how you like to work, a few lines about your current work and what is open in that project, and whatever it asks for. That part goes to the company behind that agent, like anything else you show it, also when it works in another project. In a group, the others get answers about every project you did not lock, and see the map of these projects. They can read your chats there only after you switch that on. No answer leaves and nobody looks without it standing in the log. Claude writes them through your own Claude Code, which counts towards your plan. Take it that they can read all of an open project. Redaction works by pattern, so a password written in an ordinary sentence can slip through.
 
 ## How good is it?
 
@@ -201,6 +260,7 @@ Seventeen tries to get more out of the answering agent than one open project: no
 ```bash
 python -m mypy                  # strict types
 python -m unittest              # tests, including the structure rules
+python -m docs.draw             # draw the pictures on this page again
 python -m evaluation.measure    # how well threads match real work
 python -m evaluation.recall     # how well search finds it
 python -m evaluation.choices    # whether knowing you helps to predict your choices
